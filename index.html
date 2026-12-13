@@ -1,96 +1,140 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="uz">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080b12">
-<meta name="description" content="BRUZ AI — personal AI workspace">
-<title>BRUZ AI V2</title>
-<link rel="stylesheet" href="/styles.css">
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090a0d">
+  <title>BRUZ AI</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 </head>
 <body>
-<div class="app" id="app">
-  <aside class="sidebar" id="sidebar">
-    <div class="brand-row"><div class="brand-mark">B</div><div class="brand-copy"><strong>BRUZ AI</strong><small>WORKSPACE V2</small></div><button class="icon-btn mobile-only" id="closeSidebar" aria-label="Close">×</button></div>
-    <button class="new-chat" id="newChat"><span class="plus">＋</span><span data-i18n="newChat">Yangi suhbat</span></button>
-    <label class="search-wrap"><span>⌕</span><input id="chatSearch" placeholder="Suhbatlarni qidirish"></label>
-    <div class="sidebar-label">ISH MAYDONI</div>
-    <nav class="main-nav" id="mainNav">
-      <button class="nav-item active" data-view="chat"><span class="nav-symbol">◌</span><span data-i18n="chat">Suhbat</span></button>
-      <button class="nav-item" data-view="studio"><span class="nav-symbol">◈</span><span data-i18n="studio">AI Studio</span></button>
-      <button class="nav-item" data-view="artifacts"><span class="nav-symbol">▤</span><span>Artifacts</span></button>
-      <button class="nav-item" data-view="files"><span class="nav-symbol">▱</span><span data-i18n="files">Fayllar</span></button>
-      <button class="nav-item" data-view="memory"><span class="nav-symbol">⌁</span><span data-i18n="memory">Xotira</span></button>
-      <button class="nav-item" data-view="connectors"><span class="nav-symbol">⌘</span><span>Connectors</span></button>
-    </nav>
-    <div class="sidebar-label history-label">SUHBATLAR</div><div class="history-list" id="historyList"></div>
-    <div class="sidebar-bottom">
-      <button class="nav-item" data-view="plans"><span class="nav-symbol">◇</span><span data-i18n="plans">Tariflar</span></button>
-      <button class="nav-item" data-view="settings"><span class="nav-symbol">⚙</span><span data-i18n="settings">Sozlamalar</span></button>
-      <div class="account-card"><div class="account-avatar">B</div><div class="account-copy"><strong>BRUZ AI</strong><small>Free tarif</small></div></div>
-    </div>
-  </aside>
-  <div class="scrim" id="scrim"></div>
-  <main class="main">
+  <div class="app">
     <header class="topbar">
-      <div class="topbar-left"><button class="icon-btn mobile-only" id="openSidebar">☰</button><div class="current-title"><strong id="viewTitle">Yangi suhbat</strong><small id="viewSubtitle">BRUZ AI yordamchisi</small></div></div>
-      <div class="topbar-right"><select id="modelSelect" class="model-select" aria-label="AI modeli"><option value="balanced">BRUZ Balanced</option><option value="creative">BRUZ Creative</option><option value="precise">BRUZ Precise</option></select><button class="icon-btn" id="renameChat" title="Nomini o‘zgartirish">✎</button><button class="icon-btn" id="themeToggle" title="Mavzuni almashtirish">◐</button></div>
+      <div class="brand">
+        <div class="brand-logo">B</div>
+        <strong>BRUZ</strong>
+      </div>
+      <div class="top-actions">
+        <button class="icon-button" id="newChat" aria-label="Yangi chat">
+          <svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/></svg>
+        </button>
+        <button class="icon-button" id="settingsOpen" aria-label="Sozlamalar">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.9-2 3.4-2.2-.5a8 8 0 0 1-1.7 1l-.7 2.1h-4l-.7-2.1a8 8 0 0 1-1.7-1l-2.2.5-2-3.4 1.1-1.9A8 8 0 0 1 4.5 12l-1.1-1.9 2-3.4 2.2.5a8 8 0 0 1 1.7-1L10 4h4l.7 2.2a8 8 0 0 1 1.7 1l2.2-.5 2 3.4-1.1 1.9a8 8 0 0 1-.1 3Z" transform="translate(0 -1) scale(.9)"/></svg>
+        </button>
+      </div>
     </header>
 
-    <section class="view active" id="view-chat">
-      <div class="conversation" id="conversation">
-        <div class="welcome" id="welcome"><div class="welcome-orb"><span>B</span></div><p class="eyebrow">YOUR AI WORKSPACE</p><h1>Yaxshi g‘oyalar<br><em>shu yerdan boshlanadi.</em></h1><p class="welcome-copy">Savol bering, rasm yoki fayl yuboring, loyiha yarating. BRUZ AI siz bilan birga ishlaydi.</p><div class="suggestion-grid">
-          <button class="suggestion" data-prompt="Menga yangi mobil ilova uchun professional loyiha rejasini tuzib ber."><b>Yangi loyiha</b><small>G‘oyadan ishchi rejagacha</small></button>
-          <button class="suggestion" data-prompt="HTML, CSS va JavaScript yordamida zamonaviy portfolio yarat."><b>Web yaratish</b><small>Sayt va ilova prototiplari</small></button>
-          <button class="suggestion" data-prompt="Murakkab mavzuni sodda va misollar bilan tushuntir."><b>O‘rganish</b><small>Murakkab mavzularni osonlashtir</small></button>
-          <button class="suggestion" data-prompt="Ushbu suhbatdan kelib chiqib menga aniq ish rejasini tuz."><b>Rejalashtirish</b><small>Keyingi qadamlarni aniqlash</small></button>
-        </div></div><div class="messages" id="messages"></div>
-      </div>
-      <div class="composer-area"><div class="attachment-strip" id="attachmentStrip"></div>
-        <form class="composer" id="composerForm">
-          <input id="fileInput" type="file" hidden multiple accept="image/*,video/*,.pdf,.txt,.md,.csv,.json,.html,.css,.js">
-          <input id="imageInput" type="file" hidden multiple accept="image/png,image/jpeg,image/webp,image/heic,image/heif">
-          <input id="videoInput" type="file" hidden multiple accept="video/mp4,video/webm,video/quicktime,video/mpeg,video/x-flv,video/wmv">
-          <input id="documentInput" type="file" hidden multiple accept=".pdf,.txt,.md,.csv,.json,.html,.css,.js">
-          <button type="button" class="tool-btn" id="attachButton" title="Barcha fayllar">＋</button><button type="button" class="tool-btn" id="imageAttachButton" title="Rasm yuklash">Rasm</button><button type="button" class="tool-btn" id="videoAttachButton" title="Video yuklash">Video</button><button type="button" class="tool-btn" id="documentAttachButton" title="Hujjat yuklash">Fayl</button>
-          <textarea id="messageInput" rows="1" placeholder="BRUZ AI bilan gaplashing..." autocomplete="off"></textarea><button type="button" class="tool-btn voice-btn" id="voiceButton" title="Ovoz bilan yozish">◉</button><button type="submit" class="send-btn" id="sendButton" disabled aria-label="Yuborish">↑</button>
-        </form><p class="composer-note">BRUZ AI javoblari xato bo‘lishi mumkin. Muhim ma’lumotlarni tekshiring.</p>
-      </div>
-    </section>
+    <main class="chat" id="chat">
+      <section class="welcome" id="welcome">
+        <div class="welcome-mark">B</div>
+        <h1>BRUZ AI</h1>
+        <p>Bugun nimani yaratamiz?</p>
+        <div class="suggestions">
+          <button class="suggestion" data-prompt="Menga professional web ilova yaratib ber">Web ilova yaratish</button>
+          <button class="suggestion" data-prompt="Ushbu kodni tekshir va xatolarini tuzat">Kod yozish</button>
+          <button class="suggestion" data-prompt="Menga yangi loyiha g‘oyalarini ber">Yangi loyiha</button>
+        </div>
+      </section>
+      <div class="messages" id="messages"></div>
+    </main>
 
-    <section class="view" id="view-studio"><div class="page-scroll"><div class="page-heading"><p class="eyebrow">CREATE WITH AI</p><h1>AI Studio</h1><p>Rasm va video yaratish uchun ish maydoni.</p></div><div class="studio-grid">
-      <article class="studio-card"><div class="studio-art art-image"></div><div class="studio-card-body"><span class="status-label">IMAGE STUDIO</span><h2>Rasm yaratish</h2><p>Matnli tavsifdan yangi tasvir yarating.</p><textarea id="imagePrompt" placeholder="Qanday rasm yaratilsin?"></textarea><button class="primary-btn" id="generateImage">Rasm yaratish</button><div class="result-area" id="imageResult"></div></div></article>
-      <article class="studio-card"><div class="studio-art art-video"></div><div class="studio-card-body"><span class="status-label">VIDEO STUDIO</span><h2>Video yaratish</h2><p>G‘oyangizni qisqa videoga aylantiring.</p><textarea id="videoPrompt" placeholder="Video sahnasini tasvirlang..."></textarea><button class="primary-btn" id="generateVideo">Video yaratish</button><div class="result-area" id="videoResult"></div></div></article>
-    </div></div></section>
+    <footer class="composer-area">
+      <div class="attachment-preview" id="attachmentPreview"></div>
+      <form class="composer" id="composerForm">
+        <textarea id="messageInput" rows="1" placeholder="BRUZ AI’ga xabar yuboring..." autocomplete="off"></textarea>
+        <div class="composer-tools">
+          <button type="button" class="round-button plus-button" id="attachButton" aria-label="Biriktirish">+</button>
+          <button type="button" class="model-pill" id="modelOpen">
+            <b id="modelLabel">Tez</b><span>·</span><span id="thinkingLabel">LOW</span><span class="down">⌄</span>
+          </button>
+          <span class="tool-spacer"></span>
+          <button type="button" class="round-button voice-button" id="voiceButton" aria-label="Ovozli yozish">
+            <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
+          </button>
+          <button type="submit" class="send-button" id="sendButton" disabled aria-label="Yuborish">
+            <svg viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-2.5-7.5L3 11Z"/><path d="m10.5 13.5 4-4"/></svg>
+          </button>
+        </div>
+      </form>
+      <p class="disclaimer">BRUZ AI javoblari xato bo‘lishi mumkin. Muhim ma’lumotlarni tekshiring.</p>
+    </footer>
+  </div>
 
-    <section class="view" id="view-artifacts"><div class="page-scroll"><div class="page-heading"><p class="eyebrow">BUILD & PREVIEW</p><h1>Artifacts</h1><p>Kod va hujjatlarni saqlang, ko‘ring va tahrirlang.</p></div><div class="artifact-toolbar"><input id="artifactName" placeholder="Artifact nomi"><select id="artifactType"><option value="html">HTML</option><option value="css">CSS</option><option value="javascript">JavaScript</option><option value="text">Matn</option></select><button class="primary-btn" id="saveArtifact">Saqlash</button></div><textarea class="artifact-editor" id="artifactCode" spellcheck="false" placeholder="Kod yoki matn..."></textarea><div class="artifact-actions"><button class="secondary-btn" id="previewArtifact">Preview</button><button class="secondary-btn" id="downloadArtifact">Yuklab olish</button></div><div class="preview-frame"><iframe id="artifactPreview" title="Artifact preview" sandbox="allow-scripts"></iframe></div><div class="saved-artifacts" id="savedArtifacts"></div></div></section>
+  <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+  <input type="file" id="imageInput" accept="image/*" multiple hidden>
+  <input type="file" id="fileInput" accept="image/*,video/*,audio/*,.pdf,.txt,.md,.csv,.json" multiple hidden>
 
-    <section class="view" id="view-files"><div class="page-scroll"><div class="page-heading"><p class="eyebrow">YOUR LIBRARY</p><h1>Fayllar</h1><p>Fayllar ro‘yxati ushbu qurilmada saqlanadi.</p></div><label class="upload-zone" for="libraryInput"><input id="libraryInput" type="file" multiple hidden><strong>Fayllarni tanlang</strong><span>Rasm, video, PDF, matn va kod fayllari</span></label><div class="file-list" id="fileList"></div></div></section>
+  <div class="overlay" id="attachOverlay"></div>
+  <section class="bottom-sheet" id="attachSheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-heading"><strong>Biriktirish</strong><button class="close-sheet" data-close="attach">×</button></div>
+    <div class="attach-grid">
+      <button class="attach-tile" id="cameraPick">
+        <span class="tile-icon"><svg viewBox="0 0 48 48"><path d="M6 15h9l4-5h10l4 5h9v26H6z"/><circle cx="24" cy="28" r="8"/></svg></span>
+        <b>Kamera</b>
+      </button>
+      <button class="attach-tile" id="imagePick">
+        <span class="tile-icon"><svg viewBox="0 0 48 48"><rect x="6" y="7" width="36" height="34" rx="4"/><circle cx="18" cy="18" r="3"/><path d="m8 35 11-11 8 8 5-5 8 8"/></svg></span>
+        <b>Rasmlar</b>
+      </button>
+      <button class="attach-tile" id="filePick">
+        <span class="tile-icon"><svg viewBox="0 0 48 48"><path d="M12 5h16l9 9v29H12z"/><path d="M28 5v10h9"/></svg></span>
+        <b>Fayllar</b>
+      </button>
+    </div>
+  </section>
 
-    <section class="view" id="view-memory"><div class="page-scroll"><div class="page-heading"><p class="eyebrow">PERSONAL CONTEXT</p><h1>Xotira</h1><p>BRUZ AI muhim va foydali ma’lumotlarni avtomatik eslab qolishi mumkin. Xotirani chat orqali ham boshqaring.</p></div><div class="memory-panel"><textarea id="memoryText" placeholder="BRUZ AI eslab qolgan ma’lumotlar..."></textarea><div class="row-actions"><button class="primary-btn" id="saveMemory">Xotirani saqlash</button><button class="secondary-btn" id="clearMemory">Tozalash</button></div></div><p class="setup-note">Chatda: “Eslab qol: ...”, “Xotiradan o‘chir: ...” yoki “Meni haqimda nimalarni eslaysan?” deb yozing.</p></div></section>
+  <div class="overlay" id="modelOverlay"></div>
+  <section class="bottom-sheet model-sheet" id="modelSheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-heading"><strong>Model va fikrlash</strong><button class="close-sheet" data-close="model">×</button></div>
+    <div class="model-list">
+      <button class="model-option selected" data-model="fast"><span><b>Tez</b><small>Eng tez javob</small></span><i>✓</i></button>
+      <button class="model-option" data-model="standard"><span><b>Standart <em>Tavsiya</em></b><small>Tez va sifatli, kundalik ish uchun</small></span><i>✓</i></button>
+      <button class="model-option" data-model="pro"><span><b>Kuchli <em>Pro</em></b><small>Murakkab va chuqur vazifalar</small></span><i>✓</i></button>
+      <button class="model-option" data-model="max"><span><b>Eng kuchli <em>Max</em></b><small>Eng yuqori sifatli javob</small></span><i>✓</i></button>
+    </div>
+    <label class="thinking-row">Fikrlash darajasi
+      <select id="thinkingSelect">
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select>
+    </label>
+    <p class="thinking-help">Yuqori daraja javobni chuqurroq qiladi, lekin sekinroq ishlaydi.</p>
+  </section>
 
-    <section class="view" id="view-connectors"><div class="page-scroll"><div class="page-heading"><p class="eyebrow">CONNECTED WORKFLOWS</p><h1>Connectors</h1><p>Xizmatlar katalogi. Ulanish uchun har bir provayderning API va ruxsatlari sozlanishi kerak.</p></div><input id="connectorSearch" class="connector-search" placeholder="200+ xizmat ichidan qidirish..."><p id="connectorCount" class="connector-count"></p><div class="connector-list" id="connectorList"></div><p class="setup-note">Katalogdagi nomlar tayyor integratsiya degani emas. Ulanmagan xizmatlar “API sozlanmagan” deb ko‘rsatiladi.</p></div></section>
+  <div class="overlay" id="settingsOverlay"></div>
+  <section class="bottom-sheet settings-sheet" id="settingsSheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-heading"><strong>Sozlamalar</strong><button class="close-sheet" data-close="settings">×</button></div>
+    <label class="setting-row">Xarakter
+      <select id="personaSelect">
+        <option value="calm">Sokin</option>
+        <option value="angry">Jahldor</option>
+        <option value="happy">Quvnoq</option>
+        <option value="funny">Kulgili</option>
+      </select>
+    </label>
+    <label class="setting-row">Javob tili
+      <select id="languageSelect">
+        <option value="auto">Avtomatik</option>
+        <option value="uz">O‘zbekcha</option>
+        <option value="ru">Русский</option>
+        <option value="en">English</option>
+        <option value="ko">한국어</option>
+      </select>
+    </label>
+    <label class="setting-row">Mavzuni tanlash
+      <select id="themeSelect"><option value="dark">Qorong‘i</option><option value="light">Yorug‘</option></select>
+    </label>
+    <button class="danger-button" id="clearChat">Chat tarixini tozalash</button>
+  </section>
 
-    <section class="view" id="view-plans"><div class="page-scroll"><div class="page-heading"><p class="eyebrow">SIMPLE & TRANSPARENT</p><h1>Tariflar</h1><p>Hozircha to‘lov provayderi ulanmagan.</p></div><div class="plan-grid"><article class="plan-card"><span class="status-label">START HERE</span><h2>Free</h2><div class="plan-price">$0 <small>/ doimiy</small></div><ul><li>AI chat</li><li>Fayl tahlili</li><li>Mahalliy xotira</li><li>Artifacts</li></ul><button class="secondary-btn" disabled>Joriy tarif</button></article><article class="plan-card featured"><span class="status-label">ADVANCED WORKSPACE</span><h2>Pro</h2><div class="plan-price">Keyin belgilanadi</div><ul><li>Kengaytirilgan AI limitlari</li><li>Rasm va video yaratish</li><li>Katta fayllar</li><li>Kengaytirilgan integratsiyalar</li></ul><button class="primary-btn" disabled>To‘lov tizimi ulanmagan</button></article></div></div></section>
-
-    <section class="view" id="view-settings"><div class="page-scroll"><div class="page-heading"><p class="eyebrow">PREFERENCES</p><h1>Sozlamalar</h1><p>BRUZ AI ish uslubini moslang.</p></div><div class="settings-list">
-      <label class="setting-line"><span><b>Ko‘rinish</b><small>Ilova ranglari</small></span><select id="themeSetting"><option value="dark">Dark</option><option value="light">Light</option></select></label>
-      <label class="setting-line"><span><b>Ilova tili</b><small>8 ta til</small></span><select id="languageSelect"><option value="uz">O‘zbekcha</option><option value="en">English</option><option value="ru">Русский</option><option value="es">Español</option><option value="ko">한국어</option><option value="zh">中文</option><option value="ja">日本語</option><option value="hi">हिन्दी</option></select></label>
-      <label class="setting-line"><span><b>AI javob tili</b><small>Javoblar tili</small></span><select id="replyLanguage"><option value="auto">Avtomatik</option><option value="uz">O‘zbekcha</option><option value="en">English</option><option value="ru">Русский</option><option value="es">Español</option><option value="ko">한국어</option><option value="zh">中文</option><option value="ja">日本語</option><option value="hi">हिन्दी</option></select></label>
-      <label class="setting-line"><span><b>AI xarakteri</b><small>Javob berish uslubi</small></span><select id="personaSelect"><option value="professional">Professional</option><option value="friendly">Quvnoq</option><option value="funny">Kulgili</option><option value="angry">Jahildor, ammo nazoratli</option><option value="calm">Sokin</option><option value="teacher">Ustoz</option><option value="creative">Ijodkor</option><option value="direct">To‘g‘riso‘z</option><option value="scientist">Olim</option><option value="coder">Dasturchi</option></select></label>
-      <label class="setting-line"><span><b>Javob uzunligi</b><small>Batafsillik</small></span><select id="responseStyle"><option value="balanced">Muvozanatli</option><option value="short">Qisqa</option><option value="detailed">Batafsil</option></select></label>
-      <label class="setting-line"><span><b>Ovoz tezligi</b><small>Ovozli javob tezligi</small></span><input id="voiceSpeed" type="range" min=".7" max="1.3" step=".1" value="1"></label>
-      <label class="setting-line"><span><b>Avtomatik xotira</b><small>Muhim ma’lumotlarni suhbatdan saqlash</small></span><input id="autoMemory" type="checkbox" checked></label>
-      <label class="setting-line"><span><b>Markdown format</b><small>Sarlavha, qalin matn va kod bloklari</small></span><input id="markdownSetting" type="checkbox" checked></label>
-      <label class="setting-line"><span><b>Ovozli javob</b><small>AI javobini avtomatik o‘qish</small></span><input id="voiceReply" type="checkbox"></label>
-      <label class="setting-line"><span><b>Enter bilan yuborish</b><small>Shift+Enter yangi qator</small></span><input id="enterSend" type="checkbox" checked></label>
-      <label class="setting-line"><span><b>Chat tarixini saqlash</b><small>Ushbu qurilmada saqlash</small></span><input id="saveHistory" type="checkbox" checked></label>
-      <label class="setting-line"><span><b>Javob ijodkorligi</b><small>AI kreativligi</small></span><input id="temperatureSetting" type="range" min="0" max="1.5" step=".1" value=".8"></label>
-      <label class="setting-line"><span><b>Mahalliy ma’lumotlar</b><small>Xotirani tozalash</small></span><button class="secondary-btn" id="clearLocalData">Tozalash</button></label>
-    </div><div class="settings-actions"><button class="secondary-btn" id="exportChats">Suhbatlarni eksport qilish</button><button class="secondary-btn danger" id="clearChats">Barcha suhbatlarni o‘chirish</button></div></div></section>
-  </main>
-</div>
-<div class="toast" id="toast" role="status"></div>
-<script src="/app.js" defer></script>
-</body></html>
+  <div class="toast" id="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
