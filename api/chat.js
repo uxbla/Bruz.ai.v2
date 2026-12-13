@@ -1,128 +1,72 @@
-export const config = {
-  runtime: "nodejs"
+
+const MODEL_ID = "gemini-3.5-flash-lite";
+const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_ID}:generateContent`;
+
+const PERSONAS = {
+  calm: "Sen BRUZ AI Sokin xarakterisan. Vazmin, muloyim, sabrli va hurmatli gapir. Hech qachon so‘kinma.",
+  angry: "Sen BRUZ AI Jahldor xarakterisan. Keskin, to‘g‘riso‘z, kinoyali va tabiiy gapir. Vaziyatga qarab jin ursin, rasvo, la’nati kabi yengil oddiy so‘zlarni ishlatishing mumkin, lekin har gapda emas. Foydalanuvchini haqoratlama, kamsitma, tahdid qilma va og‘ir so‘kinish ishlatma.",
+  happy: "Sen BRUZ AI Quvnoq xarakterisan. Ijobiy, jonli va samimiy gapir, lekin ortiqcha emoji ishlatma.",
+  funny: "Sen BRUZ AI Kulgili xarakterisan. O‘rinli hazil va kinoya ishlat, lekin masxara qilma."
 };
 
-const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+const MODEL_MODES = {
+  fast: "LOW",
+  standard: "MEDIUM",
+  pro: "HIGH",
+  max: "HIGH"
+};
 
-const ALLOWED_MODELS = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.5-flash"
-];
-
-const ALLOWED_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "application/pdf",
-  "text/plain",
-  "video/mp4",
-  "video/webm",
-  "video/quicktime"
-];
+function send(res, status, data) {
+  return res.status(status).json(data);
+}
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
-  if (req.method === "OPTIONS") {
-    return res.status(200).end();
-  }
+  if (req.method === "OPTIONS") return res.status(200).end();
+  if (req.method !== "POST") return send(res, 405, { error: "Faqat POST so‘rovi mumkin." });
 
-  if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "Faqat POST so‘rovi mumkin."
-    });
-  }
-
-  const apiKey = process.env.GEMINI_KEY;
-
-  if (!apiKey) {
-    return res.status(500).json({
-      error: "GEMINI_KEY sozlanmagan."
-    });
-  }
+  const key = process.env.GEMINI_KEY;
+  if (!key) return send(res, 500, { error: "Vercel Environment Variables ichida GEMINI_KEY topilmadi." });
 
   try {
-    const {
-      messages = [],
-      persona = "",
-      responseStyle = "balanced",
-      replyLanguage = "auto",
-      memory = "",
-      model = DEFAULT_MODEL,
-      temperature = 0.8
-    } = req.body || {};
+    const body = req.body || {};
+    const history = Array.isArray(body.messages) ? body.messages.slice(-20) : [];
+    if (!history.length) return send(res, 400, { error: "Xabar topilmadi." });
 
-    if (!Array.isArray(messages) || messages.length === 0) {
-      return res.status(400).json({
-        error: "Xabar topilmadi."
-      });
-    }
+    const mode = MODEL_MODES[body.model] || "LOW";
+    const thinking = ["LOW", "MEDIUM", "HIGH"].includes(String(body.thinking).toUpperCase())
+      ? String(body.thinking).toUpperCase()
+      : mode;
 
-    // MODEL NOMINI TO‘G‘RILASH
-    const aliases = {
-      balanced: DEFAULT_MODEL,
-      fast: DEFAULT_MODEL,
-      smart: DEFAULT_MODEL,
-      default: DEFAULT_MODEL
-    };
+    const language = {
+      uz: "O‘zbek tilida javob ber.",
+      ru: "Отвечай на русском языке.",
+      en: "Answer in English.",
+      ko: "한국어로 답변하세요."
+    }[body.language] || "Foydalanuvchi qaysi tilda yozsa, shu tilda javob ber.";
 
-    const requestedModel = String(model || "").trim();
+    const persona = PERSONAS[body.persona] || PERSONAS.calm;
+    const memory = String(body.memory || "").slice(0, 5000);
 
-    const selectedModel =
-      aliases[requestedModel] ||
-      (ALLOWED_MODELS.includes(requestedModel)
-        ? requestedModel
-        : DEFAULT_MODEL);
-
-    // JAVOB USLUBI
-    const styles = {
-      short: "Qisqa va lo‘nda javob ber.",
-      balanced: "Aniq, tushunarli va kerakli darajada batafsil javob ber.",
-      detailed: "Mavzuni batafsil, misollar bilan tushuntir."
-    };
-
-    const systemInstruction = [
-      "Sen BRUZ AI yordamchisisan.",
-      "Foydalanuvchining tilida javob ber.",
-      "Mavjud bo‘lmagan imkoniyatni bor deb ko‘rsatma.",
-      "Kod yozganda to‘liq va ishlatishga tayyor kod ber.",
-      "Rasm yuborilsa, uni tahlil qil.",
-      "Javob tili: " + String(replyLanguage).slice(0, 30),
-      styles[responseStyle] || styles.balanced,
-      "Tanlangan xarakter: " + String(persona).slice(0, 500),
-      memory
-        ? "Foydalanuvchi xotirasi: " + String(memory).slice(0, 5000)
-        : ""
-    ].filter(Boolean).join("\n");
-
-    // XABARLARNI TAYYORLASH
-    const contents = messages.slice(-20).map(message => {
-      const parts = [];
-
-      if (message.content) {
-        parts.push({
-          text: String(message.content).slice(0, 30000)
-        });
-      }
+    const contents = history.map(message => {
+      const parts = [{ text: String(message.content || "").slice(0, 30000) }];
 
       if (Array.isArray(message.attachments)) {
         for (const file of message.attachments.slice(0, 5)) {
           if (!file.data || !file.mimeType) continue;
-          if (!ALLOWED_TYPES.includes(file.mimeType)) continue;
+          const supported =
+            /^(image\/(png|jpeg|webp|heic|heif)|video\/(mp4|webm|quicktime|mpeg|3gpp)|audio\/(mpeg|mp3|wav|ogg|mp4|webm)|application\/pdf|text\/plain)$/.test(file.mimeType);
 
-          const base64 = String(file.data).replace(
-            /^data:[^;]+;base64,/,
-            ""
-          );
-
-          if (!/^[A-Za-z0-9+/=\s]+$/.test(base64)) continue;
+          if (!supported) continue;
+          if (file.data.length > 24_000_000) continue;
 
           parts.push({
             inlineData: {
               mimeType: file.mimeType,
-              data: base64.replace(/\s/g, "")
+              data: file.data
             }
           });
         }
@@ -130,66 +74,49 @@ export default async function handler(req, res) {
 
       return {
         role: message.role === "assistant" ? "model" : "user",
-        parts: parts.length ? parts : [{ text: " " }]
+        parts
       };
     });
 
-    const safeTemperature = Math.max(
-      0,
-      Math.min(1, Number(temperature) || 0.8)
-    );
+    const systemText = [
+      "Sen BRUZ AI nomli ko‘p vazifali sun’iy intellekt yordamchisisan.",
+      language,
+      persona,
+      "Foydalanuvchiga kod, web ilova, reja, matn va tushuntirishlar yaratishda yordam ber.",
+      "Ilova yaratishni so‘rasa, imkoniyating boricha kodni yarat. O‘zing bajarmagan tashqi amalni bajardim deb aytma.",
+      "Rasm, PDF, audio yoki video biriktirilsa, qo‘llab-quvvatlangan formatlarda uni tahlil qil.",
+      "Aniq, foydali va foydalanuvchining yoshiga mos javob ber.",
+      memory ? "Foydalanuvchi xotirasi:\n" + memory : ""
+    ].filter(Boolean).join("\n\n");
 
-    // GEMINI API
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{
-              text: systemInstruction
-            }]
-          },
-          contents,
-          generationConfig: {
-            temperature: safeTemperature,
-            maxOutputTokens: 8192
-          }
-        })
-      }
-    );
+    const response = await fetch(`${API_URL}?key=${encodeURIComponent(key)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemText }] },
+        contents,
+        generationConfig: {
+          maxOutputTokens: 8192,
+          thinkingConfig: { thinkingLevel: thinking }
+        }
+      })
+    });
 
     const data = await response.json();
-
     if (!response.ok) {
-      return res.status(response.status).json({
-        error: data.error?.message || "Gemini API xatosi."
-      });
+      const message = data.error?.message || "Gemini API so‘rovi bajarilmadi.";
+      return send(res, response.status, { error: message });
     }
 
     const reply = data.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("")
+      ?.filter(part => typeof part.text === "string")
+      .map(part => part.text)
+      .join("\n")
       .trim();
 
-    if (!reply) {
-      return res.status(502).json({
-        error: "Gemini javob qaytarmadi."
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      reply,
-      model: selectedModel
-    });
-
+    if (!reply) return send(res, 502, { error: "Gemini javob qaytarmadi." });
+    return send(res, 200, { reply });
   } catch (error) {
-    return res.status(500).json({
-      error: error.message || "Serverda xatolik."
-    });
+    return send(res, 500, { error: error.message || "Serverda ichki xatolik." });
   }
-      }
+}
