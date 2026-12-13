@@ -2,139 +2,426 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#090a0d">
-  <title>BRUZ AI</title>
-  <link rel="stylesheet" href="/styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090b10">
+<title>BRUZ AI</title>
+<link rel="stylesheet" href="/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <div class="brand-logo">B</div>
-        <strong>BRUZ</strong>
+<div class="app">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand">
+      <div class="brand-icon">B</div>
+      <div><b>BRUZ</b><small>Artificial Intelligence</small></div>
+      <button class="icon-btn side-close" id="sidebarClose">×</button>
+    </div>
+
+    <button class="primary-action" id="newChat">
+      <span>＋</span> Yangi chat
+    </button>
+
+    <div class="side-label">MENYU</div>
+    <nav class="side-nav">
+      <button class="nav-item active" data-page="chat">
+        <span class="nav-icon">◉</span> Suhbatlar
+      </button>
+      <button class="nav-item" data-page="studio">
+        <span class="nav-icon">✧</span> Media studiyasi
+      </button>
+      <button class="nav-item" data-page="memory">
+        <span class="nav-icon">▤</span> Xotira
+      </button>
+      <button class="nav-item" data-page="connectors">
+        <span class="nav-icon">⌘</span> Connectors
+        <span class="nav-count">8</span>
+      </button>
+      <button class="nav-item" data-page="settings">
+        <span class="nav-icon">⚙</span> Sozlamalar
+      </button>
+    </nav>
+
+    <div class="side-label history-label">SO‘NGGI CHATLAR</div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty">Hozircha chat yo‘q</div>
+    </div>
+
+    <div class="side-bottom">
+      <div class="profile-card">
+        <div class="profile-avatar">B</div>
+        <div class="profile-info"><b>BRUZ AI</b><small>Bepul tarif</small></div>
+        <button class="icon-btn" id="profileMenu">···</button>
       </div>
-      <div class="top-actions">
-        <button class="icon-button" id="newChat" aria-label="Yangi chat">
-          <svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="5"/></svg>
-        </button>
-        <button class="icon-button" id="settingsOpen" aria-label="Sozlamalar">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.9-2 3.4-2.2-.5a8 8 0 0 1-1.7 1l-.7 2.1h-4l-.7-2.1a8 8 0 0 1-1.7-1l-2.2.5-2-3.4 1.1-1.9A8 8 0 0 1 4.5 12l-1.1-1.9 2-3.4 2.2.5a8 8 0 0 1 1.7-1L10 4h4l.7 2.2a8 8 0 0 1 1.7 1l2.2-.5 2 3.4-1.1 1.9a8 8 0 0 1-.1 3Z" transform="translate(0 -1) scale(.9)"/></svg>
-        </button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <header class="topbar">
+      <div class="top-left">
+        <button class="icon-btn menu-toggle" id="menuToggle">☰</button>
+        <div class="mobile-brand"><span class="brand-icon">B</span><b>BRUZ</b></div>
+        <div class="page-heading" id="pageHeading">Yangi suhbat</div>
+      </div>
+      <div class="top-right">
+        <button class="icon-btn" id="themeToggle" title="Mavzu">☼</button>
+        <button class="icon-btn" id="quickSettings" title="Sozlamalar">⚙</button>
       </div>
     </header>
 
-    <main class="chat" id="chat">
-      <section class="welcome" id="welcome">
-        <div class="welcome-mark">B</div>
-        <h1>BRUZ AI</h1>
-        <p>Bugun nimani yaratamiz?</p>
-        <div class="suggestions">
-          <button class="suggestion" data-prompt="Menga professional web ilova yaratib ber">Web ilova yaratish</button>
-          <button class="suggestion" data-prompt="Ushbu kodni tekshir va xatolarini tuzat">Kod yozish</button>
-          <button class="suggestion" data-prompt="Menga yangi loyiha g‘oyalarini ber">Yangi loyiha</button>
-        </div>
-      </section>
-      <div class="messages" id="messages"></div>
-    </main>
+    <section class="page chat-page active" id="page-chat">
+      <div class="chat-scroll" id="chat">
+        <section class="welcome" id="welcome">
+          <div class="welcome-logo">B</div>
+          <div class="welcome-tag">BRUZ INTELLIGENCE</div>
+          <h1>Bugun nimani<br><span>yaratamiz?</span></h1>
+          <p>G‘oyalarni amalga oshirishni boshlaymiz.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Menga professional web ilova yaratib ber."> <span>⌘</span> Web ilova yaratish</button>
+            <button class="suggestion" data-prompt="Ushbu kodni tekshir va xatolarini tuzat."><span>⌁</span> Kod yozish</button>
+            <button class="suggestion" data-prompt="Menga yangi loyiha g‘oyalarini ber."><span>✧</span> Yangi loyiha</button>
+            <button class="suggestion" data-prompt="Menga biror mavzuni sodda tushuntir."><span>▤</span> O‘rganish</button>
+          </div>
+        </section>
+        <div class="messages" id="messages"></div>
+      </div>
 
-    <footer class="composer-area">
-      <div class="attachment-preview" id="attachmentPreview"></div>
-      <form class="composer" id="composerForm">
-        <textarea id="messageInput" rows="1" placeholder="BRUZ AI’ga xabar yuboring..." autocomplete="off"></textarea>
-        <div class="composer-tools">
-          <button type="button" class="round-button plus-button" id="attachButton" aria-label="Biriktirish">+</button>
-          <button type="button" class="model-pill" id="modelOpen">
-            <b id="modelLabel">Tez</b><span>·</span><span id="thinkingLabel">LOW</span><span class="down">⌄</span>
-          </button>
-          <span class="tool-spacer"></span>
-          <button type="button" class="round-button voice-button" id="voiceButton" aria-label="Ovozli yozish">
-            <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
-          </button>
-          <button type="submit" class="send-button" id="sendButton" disabled aria-label="Yuborish">
-            <svg viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-2.5-7.5L3 11Z"/><path d="m10.5 13.5 4-4"/></svg>
-          </button>
+      <footer class="composer-area">
+        <div class="attachment-preview" id="attachmentPreview"></div>
+        <form class="composer" id="composerForm">
+          <textarea id="messageInput" rows="1" placeholder="BRUZ AI’ga xabar yuboring..." autocomplete="off"></textarea>
+          <div class="composer-bottom">
+            <div class="composer-left">
+              <button type="button" class="round-btn" id="attachButton">＋</button>
+              <button type="button" class="model-pill" id="modelOpen">
+                <b id="modelLabel">Tez</b><span>·</span><span id="thinkingLabel">LOW</span><span>⌄</span>
+              </button>
+            </div>
+            <div class="composer-right">
+              <button type="button" class="round-btn voice-btn" id="voiceButton">♩</button>
+              <button type="submit" class="send-btn" id="sendButton" disabled>➤</button>
+            </div>
+          </div>
+        </form>
+        <div class="disclaimer">BRUZ AI javoblari xato bo‘lishi mumkin. Muhim ma’lumotlarni tekshiring.</div>
+      </footer>
+    </section>
+
+    <section class="page standard-page" id="page-settings">
+      <div class="page-intro">
+        <div class="eyebrow">BRUZ CONTROL CENTER</div>
+        <h1>Sozlamalar</h1>
+        <p>BRUZ AI tajribasini o‘zingga moslashtir.</p>
+      </div>
+      <div class="settings-layout">
+        <nav class="settings-nav">
+          <button class="settings-tab active" data-setting="general">◉ Umumiy</button>
+          <button class="settings-tab" data-setting="appearance">◐ Ko‘rinish</button>
+          <button class="settings-tab" data-setting="personality">✧ AI xarakteri</button>
+          <button class="settings-tab" data-setting="language">文 Til</button>
+          <button class="settings-tab" data-setting="privacy">⌑ Maxfiylik</button>
+          <button class="settings-tab" data-setting="voice">♫ Ovoz</button>
+          <button class="settings-tab" data-setting="notifications">♧ Bildirishnomalar</button>
+          <button class="settings-tab" data-setting="about">ⓘ BRUZ haqida</button>
+        </nav>
+
+        <div class="settings-content">
+
+          <div class="setting-panel active" id="setting-general">
+            <h2>Umumiy sozlamalar</h2>
+            <p class="panel-desc">Ilovaning asosiy ishlash parametrlarini boshqar.</p>
+            <div class="setting-card">
+              <div class="setting-row">
+                <div><b>Standart model</b><small>Yangi suhbatlar uchun model</small></div>
+                <select id="defaultModel">
+                  <option value="fast">Tez</option>
+                  <option value="standard">Standart</option>
+                  <option value="pro">Kuchli</option>
+                  <option value="max">Eng kuchli</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div><b>Fikrlash darajasi</b><small>Javob chuqurligi</small></div>
+                <select id="defaultThinking">
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div><b>Enter orqali yuborish</b><small>Enter xabarni yuboradi</small></div>
+                <label class="switch"><input type="checkbox" id="enterSend" checked><span></span></label>
+              </div>
+              <div class="setting-row">
+                <div><b>Chat tarixini saqlash</b><small>Suhbatlarni shu qurilmada saqlash</small></div>
+                <label class="switch"><input type="checkbox" id="saveHistory" checked><span></span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-panel" id="setting-appearance">
+            <h2>Ko‘rinish</h2>
+            <p class="panel-desc">BRUZ ko‘rinishini o‘zingga mosla.</p>
+            <div class="theme-cards">
+              <button class="theme-card selected" data-theme="dark">
+                <div class="theme-preview dark-preview"><span></span><i></i><i></i></div>
+                <b>Qorong‘i</b><small>Dark mode</small>
+              </button>
+              <button class="theme-card" data-theme="light">
+                <div class="theme-preview light-preview"><span></span><i></i><i></i></div>
+                <b>Yorug‘</b><small>Light mode</small>
+              </button>
+            </div>
+            <div class="setting-card">
+              <div class="setting-row">
+                <div><b>Animatsiyalar</b><small>Silliq o‘tish effektlari</small></div>
+                <label class="switch"><input type="checkbox" id="animations" checked><span></span></label>
+              </div>
+              <div class="setting-row">
+                <div><b>Keng interfeys</b><small>Chat maydonini kengaytirish</small></div>
+                <label class="switch"><input type="checkbox" id="wideLayout"><span></span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-panel" id="setting-personality">
+            <h2>AI xarakteri</h2>
+            <p class="panel-desc">BRUZ qanday gapirishini tanla.</p>
+            <div class="persona-grid">
+              <button class="persona-card" data-persona="calm">
+                <span class="persona-symbol">◌</span><b>Sokin</b>
+                <small>Vazmin, muloyim va xotirjam</small>
+              </button>
+              <button class="persona-card selected" data-persona="angry">
+                <span class="persona-symbol">ϟ</span><b>Jahldor</b>
+                <small>Keskin, to‘g‘riso‘z va kinoyali</small>
+              </button>
+              <button class="persona-card" data-persona="happy">
+                <span class="persona-symbol">✧</span><b>Quvnoq</b>
+                <small>Faol, ijobiy va samimiy</small>
+              </button>
+              <button class="persona-card" data-persona="funny">
+                <span class="persona-symbol">⌁</span><b>Kulgili</b>
+                <small>Hazilkash va topqir</small>
+              </button>
+            </div>
+            <div class="info-note">Jahldor xarakter keskin gapirishi va me’yorida yengil so‘zlar ishlatishi mumkin. Og‘ir haqorat va tahdid ishlatmaydi.</div>
+          </div>
+
+          <div class="setting-panel" id="setting-language">
+            <h2>Til sozlamalari</h2>
+            <p class="panel-desc">Interfeys va javob tilini tanla.</p>
+            <div class="setting-card">
+              <div class="setting-row">
+                <div><b>Javob tili</b><small>BRUZ AI javoblari</small></div>
+                <select id="languageSelect">
+                  <option value="auto">Avtomatik</option>
+                  <option value="uz">O‘zbekcha</option>
+                  <option value="ru">Русский</option>
+                  <option value="en">English</option>
+                  <option value="ko">한국어</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div><b>Interfeys tili</b><small>Ilova menyulari</small></div>
+                <select id="interfaceLanguage">
+                  <option value="uz">O‘zbekcha</option>
+                  <option value="en">English</option>
+                  <option value="ru">Русский</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-panel" id="setting-privacy">
+            <h2>Maxfiylik va ma’lumotlar</h2>
+            <p class="panel-desc">Suhbat va xotirangni boshqar.</p>
+            <div class="setting-card">
+              <div class="setting-row">
+                <div><b>Avtomatik xotira</b><small>Saqlashga ruxsat berilgan ma’lumotlar</small></div>
+                <label class="switch"><input type="checkbox" id="autoMemory" checked><span></span></label>
+              </div>
+              <div class="setting-row">
+                <div><b>Mahalliy chat tarixi</b><small>Brauzer xotirasida saqlanadi</small></div>
+                <button class="small-action" id="exportChats">Eksport</button>
+              </div>
+              <div class="setting-row">
+                <div><b>Barcha chatlarni tozalash</b><small>Saqlangan suhbatlarni o‘chiradi</small></div>
+                <button class="danger-small" id="clearChat">Tozalash</button>
+              </div>
+              <div class="setting-row">
+                <div><b>Xotirani tozalash</b><small>Saqlangan eslatmalarni o‘chiradi</small></div>
+                <button class="danger-small" id="clearMemory">Tozalash</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-panel" id="setting-voice">
+            <h2>Ovoz sozlamalari</h2>
+            <p class="panel-desc">Ovozli boshqaruv imkoniyatlari.</p>
+            <div class="setting-card">
+              <div class="setting-row">
+                <div><b>Ovozli javob</b><small>Javobni ovoz chiqarib o‘qish</small></div>
+                <label class="switch"><input type="checkbox" id="voiceReply"><span></span></label>
+              </div>
+              <div class="setting-row">
+                <div><b>Ovoz tezligi</b><small>Nutq tezligi</small></div>
+                <select id="voiceSpeed"><option value="0.8">Sekin</option><option value="1" selected>Normal</option><option value="1.2">Tez</option></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-panel" id="setting-notifications">
+            <h2>Bildirishnomalar</h2>
+            <p class="panel-desc">Brauzer ruxsat bergan bildirishnomalar.</p>
+            <div class="setting-card">
+              <div class="setting-row">
+                <div><b>Bildirishnomalarga ruxsat</b><small>Brauzer orqali boshqariladi</small></div>
+                <button class="small-action" id="notificationPermission">Tekshirish</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-panel" id="setting-about">
+            <h2>BRUZ AI haqida</h2>
+            <div class="about-card">
+              <div class="welcome-logo">B</div>
+              <h3>BRUZ AI</h3>
+              <p>Sun’iy intellekt yordamchisi</p>
+              <span>Version 2.0</span>
+            </div>
+          </div>
+
         </div>
-      </form>
-      <p class="disclaimer">BRUZ AI javoblari xato bo‘lishi mumkin. Muhim ma’lumotlarni tekshiring.</p>
-    </footer>
+      </div>
+    </section>
+
+    <section class="page standard-page" id="page-connectors">
+      <div class="page-intro">
+        <div class="eyebrow">BRUZ ECOSYSTEM</div>
+        <h1>Connectors</h1>
+        <p>Tashqi xizmatlarni BRUZ bilan bog‘lash markazi.</p>
+      </div>
+      <div class="connector-search">
+        <span>⌕</span><input id="connectorSearch" placeholder="Xizmat qidirish...">
+      </div>
+      <div class="connector-categories">
+        <button class="connector-filter active" data-filter="all">Barchasi</button>
+        <button class="connector-filter" data-filter="work">Ish</button>
+        <button class="connector-filter" data-filter="storage">Fayllar</button>
+        <button class="connector-filter" data-filter="developer">Dasturlash</button>
+        <button class="connector-filter" data-filter="social">Ijtimoiy</button>
+      </div>
+      <div class="connector-grid" id="connectorGrid">
+        <article class="connector-card" data-category="work" data-name="google drive">
+          <div class="connector-logo google">G</div><div class="connector-info"><b>Google Drive</b><small>Fayllar va hujjatlar</small></div><span class="connector-status">Ulanmagan</span><button class="connector-action" data-connector="Google Drive">Ulash</button>
+        </article>
+        <article class="connector-card" data-category="work" data-name="gmail">
+          <div class="connector-logo gmail">M</div><div class="connector-info"><b>Gmail</b><small>Elektron pochta</small></div><span class="connector-status">Ulanmagan</span><button class="connector-action" data-connector="Gmail">Ulash</button>
+        </article>
+        <article class="connector-card" data-category="developer" data-name="github">
+          <div class="connector-logo github">GH</div><div class="connector-info"><b>GitHub</b><small>Repository va kodlar</small></div><span class="connector-status">Ulanmagan</span><button class="connector-action" data-connector="GitHub">Ulash</button>
+        </article>
+        <article class="connector-card" data-category="work" data-name="google calendar">
+          <div class="connector-logo calendar">31</div><div class="connector-info"><b>Google Calendar</b><small>Rejalar va uchrashuvlar</small></div><span class="connector-status">Ulanmagan</span><button class="connector-action" data-connector="Google Calendar">Ulash</button>
+        </article>
+        <article class="connector-card" data-category="storage" data-name="dropbox">
+          <div class="connector-logo dropbox">D</div><div class="connector-info"><b>Dropbox</b><small>Bulutli fayllar</small></div><span class="connector-status">Ulanmagan</span><button class="connector-action" data-connector="Dropbox">Ulash</button>
+        </article>
+        <article class="connector-card" data-category="storage" data-name="onedrive">
+          <div class="connector-logo onedrive">O</div><div class="connector-info"><b>OneDrive</b><small>Microsoft fayllari</small></div><span class="connector-status">Ulanmagan</span><button class="connector-action" data-connector="OneDrive">Ulash</button>
+        </article>
+        <article class="connector-card" data-category="work" data-name="notion">
+          <div class="connector-logo notion">N</div><div class="connector-info"><b>Notion</b><small>Qaydlar va loyihalar</small></div><span class="connector-status">Ulanmagan</span><button class="connector-action" data-connector="Notion">Ulash</button>
+        </article>
+        <article class="connector-card" data-category="social" data-name="youtube">
+          <div class="connector-logo youtube">▶</div><div class="connector-info"><b>YouTube</b><small>Video va kanallar</small></div><span class="connector-status">Ulanmagan</span><button class="connector-action" data-connector="YouTube">Ulash</button>
+        </article>
+        <article class="connector-card" data-category="social" data-name="slack">
+          <div class="connector-logo slack">S</div><div class="connector-info"><b>Slack</b><small>Jamoaviy muloqot</small></div><span class="connector-status">Ulanmagan</span><button class="connector-action" data-connector="Slack">Ulash</button>
+        </article>
+      </div>
+      <div class="info-note">Connectors katalogi tayyor. Xizmatlarni haqiqiy ulash uchun har bir provayderning OAuth/API sozlamalari va server integratsiyasi kerak.</div>
+    </section>
+
+    <section class="page standard-page" id="page-memory">
+      <div class="page-intro">
+        <div class="eyebrow">PERSONAL CONTEXT</div>
+        <h1>BRUZ xotirasi</h1>
+        <p>BRUZ eslab qolishi kerak bo‘lgan ma’lumotlarni boshqar.</p>
+      </div>
+      <div class="memory-card">
+        <h3>Saqlangan ma’lumotlar</h3>
+        <textarea id="memoryText" rows="7" placeholder="Masalan: Men o‘zbek tilida gaplashaman..."></textarea>
+        <div class="memory-actions"><button class="primary-action" id="saveMemory">Xotirani saqlash</button><button class="danger-small" id="clearMemoryPage">Tozalash</button></div>
+      </div>
+      <div class="info-note">Xotira hozircha ushbu brauzer qurilmasida saqlanadi. Boshqa qurilmalar bilan sinxronlash alohida server talab qiladi.</div>
+    </section>
+
+    <section class="page standard-page" id="page-studio">
+      <div class="page-intro">
+        <div class="eyebrow">CREATIVE WORKSPACE</div>
+        <h1>Media studiyasi</h1>
+        <p>Rasm va video yaratish uchun ish maydoni.</p>
+      </div>
+      <div class="studio-grid">
+        <article class="studio-card">
+          <div class="studio-symbol">▧</div><h3>Rasm yaratish</h3><p>Matn orqali tasvir yaratish.</p>
+          <textarea id="imagePrompt" placeholder="Qanday rasm kerak?"></textarea>
+          <button class="primary-action" id="generateImage">Rasm yaratish</button>
+          <div id="imageResult"></div>
+        </article>
+        <article class="studio-card">
+          <div class="studio-symbol">▷</div><h3>Video yaratish</h3><p>Video g‘oyasini tavsifla.</p>
+          <textarea id="videoPrompt" placeholder="Qanday video kerak?"></textarea>
+          <button class="primary-action" id="generateVideo">Video yaratish</button>
+          <div id="videoResult"></div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="mobile-nav">
+      <button class="active" data-page="chat"><span>◉</span>Chat</button>
+      <button data-page="studio"><span>✧</span>Studio</button>
+      <button data-page="connectors"><span>⌘</span>Connect</button>
+      <button data-page="settings"><span>⚙</span>Sozlama</button>
+    </nav>
+
+  </main>
+</div>
+
+<input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+<input type="file" id="imageInput" accept="image/*" multiple hidden>
+<input type="file" id="fileInput" accept="image/*,video/*,audio/*,.pdf,.txt,.md,.csv,.json" multiple hidden>
+
+<div class="overlay" id="overlay"></div>
+
+<section class="bottom-sheet" id="attachSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title"><b>Biriktirish</b><button data-close>×</button></div>
+  <div class="attach-grid">
+    <button id="cameraPick"><span>▣</span><b>Kamera</b></button>
+    <button id="imagePick"><span>▧</span><b>Rasmlar</b></button>
+    <button id="filePick"><span>▤</span><b>Fayllar</b></button>
   </div>
+</section>
 
-  <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
-  <input type="file" id="imageInput" accept="image/*" multiple hidden>
-  <input type="file" id="fileInput" accept="image/*,video/*,audio/*,.pdf,.txt,.md,.csv,.json" multiple hidden>
+<section class="bottom-sheet" id="modelSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title"><b>Model va fikrlash</b><button data-close>×</button></div>
+  <div class="model-list">
+    <button class="model-option selected" data-model="fast"><span><b>Tez</b><small>Eng tez javob</small></span><i>✓</i></button>
+    <button class="model-option" data-model="standard"><span><b>Standart</b><small>Kundalik vazifalar</small></span><i>✓</i></button>
+    <button class="model-option" data-model="pro"><span><b>Kuchli</b><small>Murakkab vazifalar</small></span><i>✓</i></button>
+    <button class="model-option" data-model="max"><span><b>Eng kuchli</b><small>Chuqur fikrlash</small></span><i>✓</i></button>
+  </div>
+  <label class="thinking-row">Fikrlash darajasi<select id="thinkingSelect"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+</section>
 
-  <div class="overlay" id="attachOverlay"></div>
-  <section class="bottom-sheet" id="attachSheet">
-    <div class="sheet-handle"></div>
-    <div class="sheet-heading"><strong>Biriktirish</strong><button class="close-sheet" data-close="attach">×</button></div>
-    <div class="attach-grid">
-      <button class="attach-tile" id="cameraPick">
-        <span class="tile-icon"><svg viewBox="0 0 48 48"><path d="M6 15h9l4-5h10l4 5h9v26H6z"/><circle cx="24" cy="28" r="8"/></svg></span>
-        <b>Kamera</b>
-      </button>
-      <button class="attach-tile" id="imagePick">
-        <span class="tile-icon"><svg viewBox="0 0 48 48"><rect x="6" y="7" width="36" height="34" rx="4"/><circle cx="18" cy="18" r="3"/><path d="m8 35 11-11 8 8 5-5 8 8"/></svg></span>
-        <b>Rasmlar</b>
-      </button>
-      <button class="attach-tile" id="filePick">
-        <span class="tile-icon"><svg viewBox="0 0 48 48"><path d="M12 5h16l9 9v29H12z"/><path d="M28 5v10h9"/></svg></span>
-        <b>Fayllar</b>
-      </button>
-    </div>
-  </section>
-
-  <div class="overlay" id="modelOverlay"></div>
-  <section class="bottom-sheet model-sheet" id="modelSheet">
-    <div class="sheet-handle"></div>
-    <div class="sheet-heading"><strong>Model va fikrlash</strong><button class="close-sheet" data-close="model">×</button></div>
-    <div class="model-list">
-      <button class="model-option selected" data-model="fast"><span><b>Tez</b><small>Eng tez javob</small></span><i>✓</i></button>
-      <button class="model-option" data-model="standard"><span><b>Standart <em>Tavsiya</em></b><small>Tez va sifatli, kundalik ish uchun</small></span><i>✓</i></button>
-      <button class="model-option" data-model="pro"><span><b>Kuchli <em>Pro</em></b><small>Murakkab va chuqur vazifalar</small></span><i>✓</i></button>
-      <button class="model-option" data-model="max"><span><b>Eng kuchli <em>Max</em></b><small>Eng yuqori sifatli javob</small></span><i>✓</i></button>
-    </div>
-    <label class="thinking-row">Fikrlash darajasi
-      <select id="thinkingSelect">
-        <option value="low">Low</option>
-        <option value="medium">Medium</option>
-        <option value="high">High</option>
-      </select>
-    </label>
-    <p class="thinking-help">Yuqori daraja javobni chuqurroq qiladi, lekin sekinroq ishlaydi.</p>
-  </section>
-
-  <div class="overlay" id="settingsOverlay"></div>
-  <section class="bottom-sheet settings-sheet" id="settingsSheet">
-    <div class="sheet-handle"></div>
-    <div class="sheet-heading"><strong>Sozlamalar</strong><button class="close-sheet" data-close="settings">×</button></div>
-    <label class="setting-row">Xarakter
-      <select id="personaSelect">
-        <option value="calm">Sokin</option>
-        <option value="angry">Jahldor</option>
-        <option value="happy">Quvnoq</option>
-        <option value="funny">Kulgili</option>
-      </select>
-    </label>
-    <label class="setting-row">Javob tili
-      <select id="languageSelect">
-        <option value="auto">Avtomatik</option>
-        <option value="uz">O‘zbekcha</option>
-        <option value="ru">Русский</option>
-        <option value="en">English</option>
-        <option value="ko">한국어</option>
-      </select>
-    </label>
-    <label class="setting-row">Mavzuni tanlash
-      <select id="themeSelect"><option value="dark">Qorong‘i</option><option value="light">Yorug‘</option></select>
-    </label>
-    <button class="danger-button" id="clearChat">Chat tarixini tozalash</button>
-  </section>
-
-  <div class="toast" id="toast"></div>
-  <script src="/app.js"></script>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
 </body>
 </html>
