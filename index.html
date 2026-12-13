@@ -1,389 +1,586 @@
 
-<!DOCTYPE html>
-<html lang="uz">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#08090c">
-  <title>BRUZ AI</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #08090c;
-      --panel: #101116;
-      --panel-2: #171920;
-      --text: #f5f6fa;
-      --muted: #9295a1;
-      --line: rgba(255,255,255,.09);
-      --blue: #3984ff;
-      --user: #18345e;
-      --shadow: 0 18px 60px rgba(0,0,0,.28);
-    }
-    body.light {
-      color-scheme: light;
-      --bg: #f5f6f8;
-      --panel: #ffffff;
-      --panel-2: #f0f2f5;
-      --text: #17191f;
-      --muted: #707582;
-      --line: rgba(20,25,35,.1);
-      --blue: #1769e8;
-      --user: #e5efff;
-      --shadow: 0 18px 60px rgba(25,35,55,.08);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
-      transition: background .2s, color .2s;
-    }
-    button, textarea { font: inherit; }
-    button { color: inherit; cursor: pointer; }
-    .app { min-height: 100vh; display: flex; }
-    .sidebar {
-      width: 264px;
-      flex: 0 0 264px;
-      background: var(--panel);
-      border-right: 1px solid var(--line);
-      padding: 20px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 22px;
-      z-index: 5;
-    }
-    .brand { display: flex; align-items: center; gap: 11px; padding: 2px 7px; }
-    .brand-mark {
-      width: 36px; height: 36px; border-radius: 12px;
-      display: grid; place-items: center; color: white; font-weight: 750;
-      background: linear-gradient(145deg, #58a1ff, #1756c9);
-      box-shadow: 0 5px 18px rgba(40,115,240,.3);
-    }
-    .brand-name { font-size: 17px; font-weight: 750; letter-spacing: .3px; }
-    .brand-sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
-    .new-chat {
-      width: 100%; border: 1px solid var(--line); background: var(--panel-2);
-      border-radius: 13px; padding: 12px 14px; text-align: left;
-      display: flex; align-items: center; gap: 10px; font-weight: 600;
-    }
-    .new-chat:hover, .icon-btn:hover, .history-item:hover { background: var(--panel-2); }
-    .section-label {
-      color: var(--muted); font-size: 11px; font-weight: 700;
-      letter-spacing: 1px; padding: 0 9px; text-transform: uppercase;
-    }
-    .history { display: flex; flex-direction: column; gap: 5px; overflow: auto; }
-    .history-item {
-      border: 0; background: transparent; text-align: left; padding: 10px;
-      border-radius: 10px; color: var(--muted); overflow: hidden;
-      text-overflow: ellipsis; white-space: nowrap; font-size: 13px;
-    }
-    .history-item.active { color: var(--text); background: var(--panel-2); }
-    .side-bottom { margin-top: auto; display: grid; gap: 8px; }
-    .side-note { color: var(--muted); font-size: 11px; line-height: 1.5; padding: 8px; }
-    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100vh; }
-    .topbar {
-      height: 66px; flex: 0 0 66px; display: flex; align-items: center;
-      justify-content: space-between; padding: 0 26px;
-      border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent);
-    }
-    .top-left, .top-actions { display: flex; align-items: center; gap: 12px; }
-    .page-title { font-size: 14px; font-weight: 650; }
-    .status { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
-    .status-dot { width: 7px; height: 7px; background: #28c782; border-radius: 50%; }
-    .icon-btn {
-      width: 38px; height: 38px; border: 1px solid var(--line);
-      background: transparent; border-radius: 12px; display: grid; place-items: center;
-    }
-    .icon-btn svg, .new-chat svg, .send-btn svg { width: 18px; height: 18px; }
-    .mobile-menu { display: none; }
-    .chat-scroll { flex: 1; overflow-y: auto; padding: 36px 22px 24px; }
-    .chat-content { width: min(760px, 100%); margin: 0 auto; }
-    .welcome { min-height: 54vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-    .welcome-logo {
-      width: 58px; height: 58px; border-radius: 19px; display: grid; place-items: center;
-      color: white; font-size: 23px; font-weight: 800;
-      background: linear-gradient(145deg, #58a1ff, #1756c9);
-      box-shadow: 0 10px 32px rgba(40,115,240,.25); margin-bottom: 22px;
-    }
-    .welcome h1 { font-size: clamp(27px, 5vw, 39px); letter-spacing: -1.4px; margin: 0 0 10px; }
-    .welcome p { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0; }
-    .suggestions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: min(560px, 100%); margin-top: 30px; }
-    .suggestion {
-      text-align: left; border: 1px solid var(--line); background: var(--panel);
-      border-radius: 14px; padding: 14px; font-size: 13px; color: var(--muted);
-      transition: border .2s, transform .2s;
-    }
-    .suggestion:hover { border-color: var(--blue); transform: translateY(-2px); }
-    .messages { display: flex; flex-direction: column; gap: 24px; padding-bottom: 20px; }
-    .message { display: flex; gap: 12px; align-items: flex-start; }
-    .avatar {
-      width: 30px; height: 30px; flex: 0 0 30px; border-radius: 10px;
-      display: grid; place-items: center; font-size: 11px; font-weight: 750;
-      background: var(--panel-2); border: 1px solid var(--line);
-    }
-    .message.user { justify-content: flex-end; }
-    .message.user .avatar { display: none; }
-    .bubble {
-      max-width: min(690px, calc(100% - 42px)); font-size: 14px; line-height: 1.75;
-      white-space: pre-wrap; overflow-wrap: anywhere;
-    }
-    .message.user .bubble {
-      background: var(--user); padding: 11px 15px; border-radius: 17px 17px 5px 17px;
-    }
-    .message.assistant .bubble { padding: 2px 0; }
-    .composer-wrap { padding: 12px 22px 22px; }
-    .composer { width: min(760px, 100%); margin: 0 auto; }
-    .input-shell {
-      display: flex; align-items: flex-end; gap: 10px; padding: 11px;
-      background: var(--panel); border: 1px solid var(--line); border-radius: 19px;
-      box-shadow: var(--shadow);
-    }
-    textarea {
-      flex: 1; resize: none; max-height: 180px; min-height: 27px;
-      border: 0; outline: 0; background: transparent; color: var(--text);
-      padding: 4px 3px; line-height: 1.5; font-size: 14px;
-    }
-    textarea::placeholder { color: var(--muted); }
-    .send-btn {
-      width: 38px; height: 38px; flex: 0 0 38px; border: 0; border-radius: 12px;
-      display: grid; place-items: center; color: white; background: var(--blue);
-    }
-    .send-btn:disabled { opacity: .45; cursor: not-allowed; }
-    .composer-hint { text-align: center; color: var(--muted); font-size: 10px; margin-top: 10px; }
-    .typing { color: var(--muted); font-size: 13px; }
-    .error { color: #ed7777; font-size: 13px; }
-    .backdrop { display: none; }
-    @media (max-width: 760px) {
-      .sidebar { position: fixed; inset: 0 auto 0 0; transform: translateX(-105%); transition: transform .25s; box-shadow: var(--shadow); }
-      .sidebar.open { transform: translateX(0); }
-      .backdrop.show { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.48); z-index: 4; }
-      .mobile-menu { display: grid; }
-      .topbar { padding: 0 14px; }
-      .chat-scroll { padding: 22px 16px; }
-      .composer-wrap { padding: 10px 13px 15px; }
-      .welcome { min-height: 48vh; }
-      .suggestions { grid-template-columns: 1fr; margin-top: 23px; }
-    }
-  </style>
-</head>
-<body>
-  <div class="app">
-    <aside class="sidebar" id="sidebar">
-      <div class="brand">
-        <div class="brand-mark">B</div>
-        <div><div class="brand-name">BRUZ AI</div><div class="brand-sub">Your intelligent assistant</div></div>
-      </div>
-      <button class="new-chat" id="newChat">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
-        Yangi suhbat
-      </button>
-      <div class="section-label">Suhbatlar</div>
-      <div class="history" id="history"></div>
-      <div class="side-bottom">
-        <button class="new-chat" id="themeToggle">◐ <span>Ko‘rinishni almashtirish</span></button>
-        <div class="side-note">BRUZ AI · Birinchi versiya</div>
-      </div>
-    </aside>
-    <div class="backdrop" id="backdrop"></div>
-    <main class="main">
-      <header class="topbar">
-        <div class="top-left">
-          <button class="icon-btn mobile-menu" id="menuButton" aria-label="Menyu">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-          </button>
-          <div class="page-title">Yangi suhbat</div>
-        </div>
-        <div class="top-actions"><div class="status"><span class="status-dot"></span> BRUZ AI</div></div>
-      </header>
-      <section class="chat-scroll" id="chatScroll">
-        <div class="chat-content">
-          <div class="welcome" id="welcome">
-            <div class="welcome-logo">B</div>
-            <h1>BRUZ AI bilan boshlang</h1>
-            <p>Savolingizni yozing. G‘oyalarni rejalashtiring,<br>o‘rganing va yangi narsalar yarating.</p>
-            <div class="suggestions">
-              <button class="suggestion">Menga yangi loyiha g‘oyasini ber</button>
-              <button class="suggestion">HTML va CSS kod yozishda yordam ber</button>
-              <button class="suggestion">Bugun nimalarni o‘rganishim mumkin?</button>
-              <button class="suggestion">Murakkab mavzuni sodda tushuntir</button>
-            </div>
-          </div>
-          <div class="messages" id="messages"></div>
-        </div>
-      </section>
-      <div class="composer-wrap">
-        <div class="composer">
-          <div class="input-shell">
-            <textarea id="prompt" rows="1" placeholder="BRUZ AI ga xabar yozing..." aria-label="Xabar"></textarea>
-            <button class="send-btn" id="sendButton" aria-label="Yuborish">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-            </button>
-          </div>
-          <div class="composer-hint">BRUZ AI xato qilishi mumkin. Muhim ma’lumotlarni tekshiring.</div>
-        </div>
-      </div>
-    </main>
-  </div>
-  <script>
-    const $ = (selector) => document.querySelector(selector);
-    const promptInput = $("#prompt");
-    const messagesEl = $("#messages");
-    const welcome = $("#welcome");
-    const sendButton = $("#sendButton");
-    const historyEl = $("#history");
-    let messages = [];
-    let chats = JSON.parse(localStorage.getItem("bruz-chats") || "[]");
-    let busy = false;
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+    catch { return fallback; }
+  },
+  set(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+};
 
-    function saveChats() {
-      localStorage.setItem("bruz-chats", JSON.stringify(chats.slice(0, 30)));
-    }
+const imageSources = [
+  {
+    match: /sun'iy intellekt|ai/i,
+    url: "https://www.bsr.org/images/thumbnails/responsible-ai-topic-thumb.jpg",
+    credit: "BSR"
+  },
+  {
+    match: /raqamli san'at|generative/i,
+    url: "https://cdn.prod.website-files.com/649b76c59450da4efc0943c5/65a6d8f264a24ecf84f7f2e4_genuary_16.22_low.png",
+    credit: "David Burpee"
+  },
+  {
+    match: /kamera|video/i,
+    url: "https://images.stacker.com/w/1280/croppedshutterstock22815100431UHJTjpg.JPEG",
+    credit: "Stacker"
+  },
+  {
+    match: /dasturlash|code|ish stoli/i,
+    url: "https://monthly-challenge.programiz.pro/creative-coding-workspace.png",
+    credit: "Programiz"
+  },
+  {
+    match: /fayllar|jamoa|team/i,
+    url: "https://assets.seobotai.com/connectingbirmingham.co.uk/688d5c57d9b863c825db13b1-1754103856913.jpg",
+    credit: "Connecting Birmingham"
+  },
+  {
+    match: /kosmos|tog'lar|mountain|tabiat/i,
+    url: "https://bank.sinopac.com/sinopacBT/webevents/wealth_vip/images/index/member-03.jpg",
+    credit: "SinoPac Bank"
+  },
+  {
+    match: /texnologiya/i,
+    url: "https://tallo.com/uploads/computer-software-engineer-typing-code-at-a-desk.jpg",
+    credit: "Tallo"
+  }
+];
 
-    function renderHistory() {
-      historyEl.replaceChildren();
-      chats.forEach((chat, index) => {
-        const button = document.createElement("button");
-        button.className = "history-item";
-        button.textContent = chat.title || "Yangi suhbat";
-        button.addEventListener("click", () => loadChat(index));
-        historyEl.append(button);
-      });
-    }
+function replaceImages() {
+  document.querySelectorAll("img").forEach(img => {
+    const alt = img.alt || "";
+    const item = imageSources.find(source => source.match.test(alt));
+    if (!item) return;
 
-    function addMessage(role, content = "") {
-      const row = document.createElement("div");
-      row.className = `message ${role}`;
-      if (role === "assistant") {
-        const avatar = document.createElement("div");
-        avatar.className = "avatar";
-        avatar.textContent = "B";
-        row.append(avatar);
-      }
-      const bubble = document.createElement("div");
-      bubble.className = "bubble";
-      bubble.textContent = content;
-      row.append(bubble);
-      messagesEl.append(row);
-      $("#chatScroll").scrollTop = $("#chatScroll").scrollHeight;
-      return bubble;
-    }
+    img.src = item.url;
+    img.dataset.source = item.credit;
+    img.referrerPolicy = "no-referrer";
+    img.onerror = () => {
+      img.style.display = "none";
+    };
+  });
+}
 
-    function startNewChat() {
-      if (messages.length) {
-        chats.unshift({ title: messages.find(m => m.role === "user")?.content.slice(0, 36) || "Yangi suhbat", messages });
-        saveChats();
-      }
-      messages = [];
-      messagesEl.replaceChildren();
-      welcome.hidden = false;
-      $(".page-title").textContent = "Yangi suhbat";
-      renderHistory();
-      closeSidebar();
-    }
+function removeDecorations() {
+  document.querySelectorAll(".nav-icon").forEach(el => {
+    el.style.display = "none";
+  });
 
-    function loadChat(index) {
-      messages = chats[index].messages.map(item => ({ ...item }));
-      messagesEl.replaceChildren();
-      welcome.hidden = true;
-      $(".page-title").textContent = chats[index].title;
-      messages.forEach(item => addMessage(item.role, item.content));
-      closeSidebar();
-    }
+  document.querySelectorAll(".suggestion strong").forEach(el => {
+    el.textContent = el.textContent.replace(/^[^\p{L}\p{N}]+/u, "");
+  });
 
-    async function sendMessage(text) {
-      const content = text.trim();
-      if (!content || busy) return;
-      busy = true;
-      sendButton.disabled = true;
-      welcome.hidden = true;
-      messages.push({ role: "user", content });
-      addMessage("user", content);
-      promptInput.value = "";
-      promptInput.style.height = "auto";
-      const answer = addMessage("assistant", "");
-      const typing = document.createElement("span");
-      typing.className = "typing";
-      typing.textContent = "Javob tayyorlanmoqda...";
-      answer.append(typing);
+  $("voiceButton").textContent = "Ovoz";
+  $("speakButton").textContent = "Tinglash";
+  $("characterButton").textContent = "Xarakter";
+  $("fileButton").textContent = "Fayl";
+  $("menuButton").textContent = "Menyu";
+  $("renameChat").textContent = "Nom";
+  $("themeToggle").textContent = "Mavzu";
 
-      try {
-        const response = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ messages })
-        });
-        if (!response.ok) {
-          let reason = "Serverda xatolik yuz berdi.";
-          try {
-            const data = await response.json();
-            reason = data.error || reason;
-          } catch {}
-          throw new Error(reason);
-        }
-        if (!response.body) throw new Error("Server javobi bo‘sh.");
-        typing.remove();
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let result = "";
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          result += decoder.decode(value, { stream: true });
-          answer.textContent = result;
-          $("#chatScroll").scrollTop = $("#chatScroll").scrollHeight;
-        }
-        result += decoder.decode();
-        answer.textContent = result || "Javob olinmadi.";
-        messages.push({ role: "assistant", content: answer.textContent });
-        chats.unshift({ title: content.slice(0, 36), messages: messages.map(item => ({ ...item })) });
-        chats = chats.slice(0, 30);
-        saveChats();
-        renderHistory();
-      } catch (error) {
-        typing.remove();
-        answer.classList.add("error");
-        answer.textContent = error.message || "Ulanishda xatolik yuz berdi.";
-        messages.pop();
-      } finally {
-        busy = false;
-        sendButton.disabled = false;
-        promptInput.focus();
-      }
-    }
+  document.querySelectorAll(".close-modal").forEach(button => {
+    button.textContent = "Yopish";
+  });
 
-    function closeSidebar() {
-      $("#sidebar").classList.remove("open");
-      $("#backdrop").classList.remove("show");
-    }
+  const walker = document.createTreeWalker(
+    document.body,
+    NodeFilter.SHOW_TEXT
+  );
 
-    sendButton.addEventListener("click", () => sendMessage(promptInput.value));
-    promptInput.addEventListener("keydown", event => {
-      if (event.key === "Enter" && !event.shiftKey) {
-        event.preventDefault();
-        sendMessage(promptInput.value);
-      }
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+
+  nodes.forEach(node => {
+    node.nodeValue = node.nodeValue.replace(
+      /[\p{Extended_Pictographic}\uFE0F\u200D]/gu,
+      ""
+    );
+  });
+}
+
+let chats = store.get("bruz-chats-v2", []);
+let activeId = null;
+let attachments = [];
+let busy = false;
+let lastAnswer = "";
+
+function makeId() {
+  return Date.now().toString(36) +
+    Math.random().toString(36).slice(2, 8);
+}
+
+function currentChat() {
+  return chats.find(chat => chat.id === activeId);
+}
+
+function saveChats() {
+  store.set("bruz-chats-v2", chats);
+  renderHistory();
+}
+
+function renderHistory() {
+  const history = $("history");
+  history.replaceChildren();
+
+  chats.slice().reverse().forEach(chat => {
+    const button = document.createElement("button");
+    button.className = "history-item";
+    button.textContent = chat.title;
+    button.onclick = () => openChat(chat.id);
+    history.appendChild(button);
+  });
+}
+
+function showMessage(role, content) {
+  const row = document.createElement("div");
+  row.className = "message " + role;
+
+  if (role === "assistant") {
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = "B";
+    row.appendChild(avatar);
+  }
+
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.textContent = content;
+  row.appendChild(bubble);
+
+  $("messages").appendChild(row);
+  $("welcome").style.display = "none";
+  $("chatPage").scrollTop = $("chatPage").scrollHeight;
+  return bubble;
+}
+
+function openChat(id) {
+  activeId = id;
+  const chat = currentChat();
+  if (!chat) return;
+
+  $("messages").replaceChildren();
+  $("welcome").style.display = chat.messages.length ? "none" : "flex";
+  $("pageTitle").textContent = chat.title;
+
+  chat.messages.forEach(message => {
+    showMessage(message.role, message.content);
+  });
+
+  showPage("chat");
+}
+
+function newChat() {
+  const chat = {
+    id: makeId(),
+    title: "Yangi suhbat",
+    messages: []
+  };
+
+  chats.push(chat);
+  activeId = chat.id;
+  saveChats();
+
+  $("messages").replaceChildren();
+  $("welcome").style.display = "flex";
+  $("pageTitle").textContent = chat.title;
+  $("prompt").value = "";
+  attachments = [];
+  renderAttachments();
+  showPage("chat");
+}
+
+function showPage(page) {
+  document.querySelectorAll(".page-view").forEach(section => {
+    section.classList.toggle(
+      "active",
+      section.id === page + "Page"
+    );
+  });
+
+  $("chatPage").style.display = page === "chat" ? "block" : "none";
+  $("composerWrap").style.display = page === "chat" ? "block" : "none";
+
+  document.querySelectorAll("[data-page]").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.page === page
+    );
+  });
+
+  const titles = {
+    chat: "Yangi suhbat",
+    studio: "AI Studio",
+    images: "Rasmlar",
+    artifacts: "Artifacts",
+    memory: "Memory",
+    files: "Fayllar",
+    video: "Video Studio",
+    models: "AI modellar"
+  };
+
+  if (page !== "chat") {
+    $("pageTitle").textContent = titles[page] || page;
+  }
+
+  $("sidebar").classList.remove("open");
+  $("backdrop").classList.remove("show");
+}
+
+async function sendMessage() {
+  const prompt = $("prompt");
+  const text = prompt.value.trim();
+
+  if (!text || busy) return;
+
+  if (!activeId) newChat();
+
+  const chat = currentChat();
+  if (!chat) return;
+
+  const userMessage = {
+    role: "user",
+    content: text
+  };
+
+  chat.messages.push(userMessage);
+  showMessage("user", text);
+
+  if (chat.title === "Yangi suhbat") {
+    chat.title = text.slice(0, 35);
+    $("pageTitle").textContent = chat.title;
+  }
+
+  prompt.value = "";
+  busy = true;
+  $("sendButton").disabled = true;
+
+  const output = showMessage("assistant", "Javob tayyorlanmoqda...");
+
+  const messages = chat.messages.map(message => ({
+    role: message.role,
+    content: message.content
+  }));
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ messages })
     });
-    promptInput.addEventListener("input", () => {
-      promptInput.style.height = "auto";
-      promptInput.style.height = `${Math.min(promptInput.scrollHeight, 180)}px`;
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    const result = await response.text();
+    if (!result.trim()) {
+      throw new Error("AI javobi bo‘sh qaytdi.");
+    }
+
+    output.textContent = result;
+    lastAnswer = result;
+
+    chat.messages.push({
+      role: "assistant",
+      content: result
     });
-    $("#newChat").addEventListener("click", startNewChat);
-    $("#menuButton").addEventListener("click", () => {
-      $("#sidebar").classList.add("open");
-      $("#backdrop").classList.add("show");
-    });
-    $("#backdrop").addEventListener("click", closeSidebar);
-    $("#themeToggle").addEventListener("click", () => {
-      document.body.classList.toggle("light");
-      localStorage.setItem("bruz-theme", document.body.classList.contains("light") ? "light" : "dark");
-    });
-    document.querySelectorAll(".suggestion").forEach(button => {
-      button.addEventListener("click", () => sendMessage(button.textContent));
-    });
-    if (localStorage.getItem("bruz-theme") === "light") document.body.classList.add("light");
-    renderHistory();
-  </script>
-</body>
-</html>
+
+    saveChats();
+  } catch (error) {
+    output.textContent =
+      "Ulanishda xatolik: " + error.message;
+    output.classList.add("error");
+  } finally {
+    busy = false;
+    $("sendButton").disabled = false;
+    $("chatPage").scrollTop = $("chatPage").scrollHeight;
+    saveChats();
+  }
+}
+
+function toast(message) {
+  const element = $("toast");
+  element.textContent = message;
+  element.classList.add("show");
+
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => {
+    element.classList.remove("show");
+  }, 2600);
+}
+
+function openModal(id) {
+  $(id).classList.add("show");
+}
+
+function closeModals() {
+  document.querySelectorAll(".modal-backdrop").forEach(modal => {
+    modal.classList.remove("show");
+  });
+}
+
+function setTheme(theme) {
+  document.body.classList.toggle("light", theme === "light");
+  $("themeSelect").value = theme;
+  store.set("bruz-theme", theme);
+}
+
+function renderAttachments() {
+  const area = $("attachmentList");
+  area.replaceChildren();
+
+  attachments.forEach((file, index) => {
+    const chip = document.createElement("div");
+    chip.className = "attachment-chip";
+    chip.textContent = file.name;
+
+    const remove = document.createElement("button");
+    remove.textContent = "Olib tashlash";
+    remove.onclick = () => {
+      attachments.splice(index, 1);
+      renderAttachments();
+    };
+
+    chip.appendChild(remove);
+    area.appendChild(chip);
+  });
+}
+
+$("newChat").onclick = newChat;
+$("sendButton").onclick = sendMessage;
+
+$("prompt").addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
+});
+
+document.querySelectorAll("[data-page]").forEach(button => {
+  button.onclick = () => showPage(button.dataset.page);
+});
+
+document.querySelectorAll("[data-go]").forEach(button => {
+  button.onclick = () => showPage(button.dataset.go);
+});
+
+document.querySelectorAll(".suggestion").forEach(button => {
+  button.onclick = () => {
+    const text = button.innerText
+      .replace(/\n/g, " ")
+      .trim();
+    $("prompt").value = text;
+    sendMessage();
+  };
+});
+
+$("openSettings").onclick = () => openModal("settingsModal");
+$("openPlans").onclick = () => openModal("plansModal");
+
+document.querySelectorAll(".close-modal").forEach(button => {
+  button.onclick = closeModals;
+});
+
+document.querySelectorAll(".modal-backdrop").forEach(modal => {
+  modal.addEventListener("click", event => {
+    if (event.target === modal) closeModals();
+  });
+});
+
+$("themeToggle").onclick = () => {
+  const next = document.body.classList.contains("light")
+    ? "dark"
+    : "light";
+  setTheme(next);
+};
+
+$("themeSelect").onchange = event => {
+  setTheme(event.target.value);
+};
+
+$("renameChat").onclick = () => {
+  const chat = currentChat();
+  if (!chat) return toast("Avval suhbat boshlang.");
+
+  const name = prompt("Yangi chat nomini kiriting:", chat.title);
+  if (!name || !name.trim()) return;
+
+  chat.title = name.trim().slice(0, 60);
+  $("pageTitle").textContent = chat.title;
+  saveChats();
+};
+
+$("fileButton").onclick = () => $("fileInput").click();
+$("libraryUpload").onclick = () => $("libraryInput").click();
+
+$("fileInput").onchange = event => {
+  attachments = [...attachments, ...event.target.files];
+  renderAttachments();
+
+  const unsupported = attachments.some(file =>
+    file.type.startsWith("image/") ||
+    file.type === "application/pdf"
+  );
+
+  if (unsupported) {
+    toast("Rasm va PDF hozircha AI tomonidan tahlil qilinmaydi.");
+  }
+};
+
+$("libraryInput").onchange = event => {
+  const area = $("fileLibrary");
+
+  [...event.target.files].forEach(file => {
+    const item = document.createElement("div");
+    item.className = "attachment-chip";
+    item.textContent = file.name + " (" +
+      Math.round(file.size / 1024) + " KB)";
+    area.appendChild(item);
+  });
+};
+
+$("saveArtifact").onclick = () => {
+  const name = $("artifactName").value.trim() || "bruz-project";
+  const type = $("artifactType").value;
+  const extensions = {
+    javascript: "js",
+    text: "txt",
+    html: "html",
+    css: "css"
+  };
+
+  const blob = new Blob(
+    [$("artifactCode").value],
+    { type: "text/plain;charset=utf-8" }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name + "." + extensions[type];
+  link.click();
+  URL.revokeObjectURL(url);
+  toast("Loyiha yuklab olindi.");
+};
+
+$("clearMemory").onclick = () => {
+  if (!confirm("Barcha mahalliy chatlar o‘chirilsinmi?")) return;
+
+  chats = [];
+  activeId = null;
+  saveChats();
+  $("messages").replaceChildren();
+  $("welcome").style.display = "flex";
+  $("pageTitle").textContent = "Yangi suhbat";
+  toast("Mahalliy chat tarixi tozalandi.");
+};
+
+$("proInfo").onclick = () => {
+  toast("BRUZ Pro hozircha ishga tushmagan.");
+};
+
+$("characterButton").onclick = () => {
+  openModal("settingsModal");
+};
+
+$("voiceButton").onclick = () => {
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!Recognition) {
+    return toast("Bu brauzer ovozli kiritishni qo‘llamaydi.");
+  }
+
+  const recognition = new Recognition();
+  recognition.lang = "uz-UZ";
+  recognition.onresult = event => {
+    $("prompt").value += event.results[0][0].transcript;
+  };
+  recognition.onerror = () => toast("Ovoz tanilmadi.");
+  recognition.start();
+};
+
+$("speakButton").onclick = () => {
+  if (!lastAnswer || !window.speechSynthesis) {
+    return toast("Ovozli javob mavjud emas.");
+  }
+
+  speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(lastAnswer);
+  utterance.lang = $("languageSelect").value === "uz"
+    ? "uz-UZ"
+    : $("languageSelect").value;
+
+  utterance.rate = Number($("voiceSpeed").value);
+  speechSynthesis.speak(utterance);
+};
+
+$("menuButton").onclick = () => {
+  $("sidebar").classList.toggle("open");
+  $("backdrop").classList.toggle("show");
+};
+
+$("backdrop").onclick = () => {
+  $("sidebar").classList.remove("open");
+  $("backdrop").classList.remove("show");
+};
+
+$("characterSelect").onchange = event => {
+  store.set("bruz-character", event.target.value);
+  toast("Xarakter tanlandi. AI serveriga ulash hali kerak.");
+};
+
+$("languageSelect").onchange = event => {
+  store.set("bruz-language", event.target.value);
+};
+
+$("voiceSpeed").onchange = event => {
+  store.set("bruz-voice-speed", event.target.value);
+};
+
+$("modelSelect").onchange = () => {
+  if ($("modelSelect").value !== "default") {
+    toast("Bu model rejimi hali alohida ulanmagan.");
+  }
+};
+
+document.querySelectorAll("[data-model]").forEach(button => {
+  button.onclick = () => {
+    $("modelSelect").value = button.dataset.model;
+    toast(button.dataset.model === "default"
+      ? "BRUZ Smart tanlandi."
+      : "Bu model hali ulanmagan.");
+  };
+});
+
+function init() {
+  replaceImages();
+  removeDecorations();
+
+  setTheme(store.get("bruz-theme", "dark"));
+
+  $("characterSelect").value =
+    store.get("bruz-character", "friendly");
+
+  $("languageSelect").value =
+    store.get("bruz-language", "uz");
+
+  $("voiceSpeed").value =
+    store.get("bruz-voice-speed", "1");
+
+  renderHistory();
+
+  if (chats.length) {
+    openChat(chats[chats.length - 1].id);
+  } else {
+    newChat();
+  }
+}
+
+init();
