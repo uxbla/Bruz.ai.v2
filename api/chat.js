@@ -1,6 +1,13 @@
-export const config = { runtime: "nodejs" };
+export const config = {
+  runtime: "nodejs"
+};
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+
+const ALLOWED_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash"
+];
 
 const ALLOWED_TYPES = [
   "image/jpeg",
@@ -53,27 +60,44 @@ export default async function handler(req, res) {
       });
     }
 
-    const selectedModel =
-      /^[a-zA-Z0-9.-]+$/.test(model) ? model : DEFAULT_MODEL;
+    // MODEL NOMINI TO‘G‘RILASH
+    const aliases = {
+      balanced: DEFAULT_MODEL,
+      fast: DEFAULT_MODEL,
+      smart: DEFAULT_MODEL,
+      default: DEFAULT_MODEL
+    };
 
+    const requestedModel = String(model || "").trim();
+
+    const selectedModel =
+      aliases[requestedModel] ||
+      (ALLOWED_MODELS.includes(requestedModel)
+        ? requestedModel
+        : DEFAULT_MODEL);
+
+    // JAVOB USLUBI
     const styles = {
       short: "Qisqa va lo‘nda javob ber.",
-      balanced: "Aniq va tushunarli javob ber.",
-      detailed: "Batafsil, misollar bilan tushuntir."
+      balanced: "Aniq, tushunarli va kerakli darajada batafsil javob ber.",
+      detailed: "Mavzuni batafsil, misollar bilan tushuntir."
     };
 
     const systemInstruction = [
       "Sen BRUZ AI yordamchisisan.",
-      "Foydalanuvchiga doimo hurmat bilan javob ber.",
+      "Foydalanuvchining tilida javob ber.",
       "Mavjud bo‘lmagan imkoniyatni bor deb ko‘rsatma.",
       "Kod yozganda to‘liq va ishlatishga tayyor kod ber.",
-      "Yuborilgan rasmlarni tahlil qil.",
+      "Rasm yuborilsa, uni tahlil qil.",
       "Javob tili: " + String(replyLanguage).slice(0, 30),
       styles[responseStyle] || styles.balanced,
       "Tanlangan xarakter: " + String(persona).slice(0, 500),
-      memory ? "Xotira: " + String(memory).slice(0, 5000) : ""
+      memory
+        ? "Foydalanuvchi xotirasi: " + String(memory).slice(0, 5000)
+        : ""
     ].filter(Boolean).join("\n");
 
+    // XABARLARNI TAYYORLASH
     const contents = messages.slice(-20).map(message => {
       const parts = [];
 
@@ -115,6 +139,7 @@ export default async function handler(req, res) {
       Math.min(1, Number(temperature) || 0.8)
     );
 
+    // GEMINI API
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${apiKey}`,
       {
@@ -124,7 +149,9 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: systemInstruction }]
+            parts: [{
+              text: systemInstruction
+            }]
           },
           contents,
           generationConfig: {
@@ -154,11 +181,15 @@ export default async function handler(req, res) {
       });
     }
 
-    return res.status(200).json({ reply });
+    return res.status(200).json({
+      success: true,
+      reply,
+      model: selectedModel
+    });
 
   } catch (error) {
     return res.status(500).json({
       error: error.message || "Serverda xatolik."
     });
   }
-}
+      }
