@@ -1,8 +1,20 @@
+
 {
   "version": 2,
+  "cleanUrls": true,
+  "trailingSlash": false,
   "functions": {
-    "api/*.js": {
+    "api/chat.js": {
+      "maxDuration": 60
+    },
+    "api/image.js": {
+      "maxDuration": 60
+    },
+    "api/video.js": {
       "maxDuration": 300
+    },
+    "api/memory.js": {
+      "maxDuration": 10
     }
   }
 }
