@@ -3,10 +3,24 @@
 
 const $ = id => document.getElementById(id);
 const STORE = "bruz_v2_messages";
-let messages = JSON.parse(localStorage.getItem(STORE) || "[]");
+const SETTINGS = "bruz_v2_settings";
+
+let messages = readJSON(STORE, []);
+let settings = readJSON(SETTINGS, {
+  model: "fast",
+  thinking: "low",
+  persona: "angry",
+  language: "auto",
+  theme: "dark",
+  enterSend: true,
+  saveHistory: true,
+  autoMemory: true,
+  voiceReply: false,
+  voiceSpeed: "1"
+});
 let files = [];
-let selectedModel = localStorage.getItem("bruz_v2_model") || "fast";
 let busy = false;
+let currentPage = "chat";
 
 const modelNames = {
   fast: "Tez",
@@ -15,8 +29,24 @@ const modelNames = {
   max: "Eng kuchli"
 };
 
-function save() {
-  localStorage.setItem(STORE, JSON.stringify(messages.slice(-100)));
+function readJSON(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveSettings() {
+  localStorage.setItem(SETTINGS, JSON.stringify(settings));
+}
+
+function saveMessages() {
+  if (settings.saveHistory) {
+    localStorage.setItem(STORE, JSON.stringify(messages.slice(-100)));
+  } else {
+    localStorage.removeItem(STORE);
+  }
 }
 
 function toast(message) {
@@ -29,8 +59,11 @@ function toast(message) {
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;",
-    '"': "&quot;", "'": "&#39;"
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   })[char]);
 }
 
@@ -41,14 +74,15 @@ function safeMarkdown(text) {
   return DOMPurify.sanitize(marked.parse(text));
 }
 
-function render() {
+function renderMessages() {
   const root = $("messages");
   $("welcome").style.display = messages.length ? "none" : "flex";
   root.innerHTML = "";
 
-  messages.forEach((item, index) => {
+  messages.forEach(item => {
     const article = document.createElement("article");
     article.className = "message " + item.role;
+
     const bubble = document.createElement("div");
     bubble.className = "bubble";
     bubble.innerHTML = item.role === "assistant"
@@ -57,13 +91,8 @@ function render() {
 
     if (item.files?.length) {
       const list = document.createElement("div");
-      list.className = "message-files";
-      item.files.forEach(file => {
-        const chip = document.createElement("span");
-        chip.className = "file-chip";
-        chip.textContent = file.name;
-        list.appendChild(chip);
-      });
+      list.className = "message-meta";
+      list.textContent = item.files.map(file => file.name).join(" · ");
       article.appendChild(list);
     }
 
@@ -79,35 +108,127 @@ function render() {
       actions.className = "message-actions";
       const copy = document.createElement("button");
       copy.textContent = "Nusxalash";
-      copy.onclick = () => {
-        navigator.clipboard?.writeText(item.text);
-        toast("Javob nusxalandi");
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(item.text);
+          toast("Javob nusxalandi");
+        } catch {
+          toast("Nusxalash amalga oshmadi");
+        }
       };
       actions.appendChild(copy);
       article.appendChild(actions);
     }
+
     root.appendChild(article);
   });
 
   $("chat").scrollTop = $("chat").scrollHeight;
+  renderHistory();
+}
+
+function renderHistory() {
+  const root = $("historyList");
+  root.innerHTML = "";
+
+  const userMessages = messages.filter(item => item.role === "user");
+  if (!userMessages.length) {
+    root.innerHTML = '<div class="history-empty">Hozircha chat yo‘q</div>';
+    return;
+  }
+
+  userMessages.slice(-12).reverse().forEach(item => {
+    const button = document.createElement("button");
+    button.className = "history-item";
+    button.textContent = item.text || "Biriktirilgan fayl";
+    button.onclick = () => {
+      $("chat").scrollTop = 0;
+    };
+    root.appendChild(button);
+  });
+}
+
+function setPage(page) {
+  currentPage = page;
+  document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
+  $("page-" + page)?.classList.add("active");
+
+  document.querySelectorAll("[data-page]").forEach(button => {
+    button.classList.toggle("active", button.dataset.page === page);
+  });
+
+  const headings = {
+    chat: "Yangi suhbat",
+    studio: "Media studiyasi",
+    memory: "Xotira",
+    connectors: "Connectors",
+    settings: "Sozlamalar"
+  };
+
+  $("pageHeading").textContent = headings[page] || "BRUZ AI";
+  $("sidebar").classList.remove("open");
+}
+
+function setSettingPanel(name) {
+  document.querySelectorAll(".settings-tab").forEach(button => {
+    button.classList.toggle("active", button.dataset.setting === name);
+  });
+  document.querySelectorAll(".setting-panel").forEach(panel => {
+    panel.classList.toggle("active", panel.id === "setting-" + name);
+  });
 }
 
 function openSheet(name) {
-  $(name + "Overlay").classList.add("open");
+  $("overlay").classList.add("open");
   $(name + "Sheet").classList.add("open");
 }
 
-function closeSheet(name) {
-  $(name + "Overlay").classList.remove("open");
-  $(name + "Sheet").classList.remove("open");
+function closeSheets() {
+  $("overlay").classList.remove("open");
+  document.querySelectorAll(".bottom-sheet").forEach(sheet => {
+    sheet.classList.remove("open");
+  });
 }
 
 function setModel(model) {
-  selectedModel = model;
-  localStorage.setItem("bruz_v2_model", model);
+  settings.model = model;
+  saveSettings();
   $("modelLabel").textContent = modelNames[model] || "Tez";
+
   document.querySelectorAll(".model-option").forEach(button => {
     button.classList.toggle("selected", button.dataset.model === model);
+  });
+
+  $("defaultModel").value = model;
+}
+
+function applyTheme(theme) {
+  settings.theme = theme;
+  document.body.classList.toggle("light", theme === "light");
+  document.querySelectorAll(".theme-card").forEach(button => {
+    button.classList.toggle("selected", button.dataset.theme === theme);
+  });
+  saveSettings();
+}
+
+function applySettings() {
+  $("personaSelect").value = settings.persona;
+  $("languageSelect").value = settings.language;
+  $("defaultModel").value = settings.model;
+  $("defaultThinking").value = settings.thinking;
+  $("thinkingSelect").value = settings.thinking;
+  $("enterSend").checked = settings.enterSend;
+  $("saveHistory").checked = settings.saveHistory;
+  $("autoMemory").checked = settings.autoMemory;
+  $("voiceReply").checked = settings.voiceReply;
+  $("voiceSpeed").value = settings.voiceSpeed;
+
+  $("thinkingLabel").textContent = settings.thinking.toUpperCase();
+  setModel(settings.model);
+  applyTheme(settings.theme);
+
+  document.querySelectorAll(".persona-card").forEach(button => {
+    button.classList.toggle("selected", button.dataset.persona === settings.persona);
   });
 }
 
@@ -118,21 +239,23 @@ function updateSendButton() {
 
 function addFiles(fileList) {
   const incoming = Array.from(fileList || []);
-  const allowed = incoming.filter(file => {
+  const accepted = incoming.filter(file => {
     const type = file.type || "";
     const valid = type.startsWith("image/") ||
       type.startsWith("video/") ||
       type.startsWith("audio/") ||
       ["application/pdf", "text/plain", "text/markdown",
        "text/csv", "application/json"].includes(type);
+
     if (!valid) toast(file.name + " qo‘llab-quvvatlanmaydi");
     if (file.size > 18 * 1024 * 1024) {
-      toast(file.name + " juda katta. 18 MB dan kichik fayl tanlang.");
+      toast(file.name + " 18 MB dan katta");
       return false;
     }
     return valid;
   });
-  files = [...files, ...allowed].slice(0, 5);
+
+  files = [...files, ...accepted].slice(0, 5);
   renderFilePreview();
   updateSendButton();
 }
@@ -140,10 +263,12 @@ function addFiles(fileList) {
 function renderFilePreview() {
   const root = $("attachmentPreview");
   root.innerHTML = "";
+
   files.forEach((file, index) => {
     const item = document.createElement("div");
     item.className = "preview-item";
     item.textContent = file.name;
+
     const remove = document.createElement("button");
     remove.textContent = "×";
     remove.onclick = () => {
@@ -151,6 +276,7 @@ function renderFilePreview() {
       renderFilePreview();
       updateSendButton();
     };
+
     item.appendChild(remove);
     root.appendChild(item);
   });
@@ -169,26 +295,27 @@ function fileToBase64(file) {
   });
 }
 
-function getPersona() {
-  return $("personaSelect").value;
-}
-
 function getMemory() {
   return localStorage.getItem("bruz_v2_memory") || "";
 }
 
-function rememberFromMessage(text) {
+function rememberCommand(text) {
+  if (!settings.autoMemory) return false;
+
   const match = text.match(/^(eslab qol|xotiraga saqla)\s*:\s*(.+)$/i);
   if (!match) return false;
-  const current = getMemory();
-  const next = (current + "\n" + match[2]).trim().slice(-5000);
-  localStorage.setItem("bruz_v2_memory", next);
+
+  const updated = (getMemory() + "\n" + match[2]).trim().slice(-5000);
+  localStorage.setItem("bruz_v2_memory", updated);
+  $("memoryText").value = updated;
+
   messages.push({
     role: "assistant",
-    text: "Tushundim. Bu ma’lumotni ushbu qurilmadagi BRUZ xotirasiga saqladim."
+    text: "Tushundim. Ma’lumotni ushbu qurilmadagi xotiraga saqladim."
   });
-  save();
-  render();
+
+  saveMessages();
+  renderMessages();
   return true;
 }
 
@@ -199,7 +326,7 @@ async function sendMessage(event) {
   const text = $("messageInput").value.trim();
   if (!text && !files.length) return;
 
-  if (text && rememberFromMessage(text)) {
+  if (text && rememberCommand(text)) {
     $("messageInput").value = "";
     updateSendButton();
     return;
@@ -212,22 +339,24 @@ async function sendMessage(event) {
     text,
     files: currentFiles.map(file => ({ name: file.name }))
   };
+
   messages.push(userMessage);
   $("messageInput").value = "";
+  $("messageInput").style.height = "auto";
   files = [];
   renderFilePreview();
   updateSendButton();
-  save();
-  render();
+  saveMessages();
+  renderMessages();
 
   const typing = document.createElement("article");
   typing.className = "message assistant";
   typing.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
   $("messages").appendChild(typing);
-  $("chat").scrollTop = $("chat").scrollHeight;
 
   try {
     const attachments = await Promise.all(currentFiles.map(fileToBase64));
+
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -235,12 +364,12 @@ async function sendMessage(event) {
         messages: messages.slice(-20).map(item => ({
           role: item.role,
           content: item.text,
-          attachments: item.role === "user" && item === userMessage ? attachments : []
+          attachments: item === userMessage ? attachments : []
         })),
-        persona: getPersona(),
-        model: selectedModel,
-        thinking: $("thinkingSelect").value,
-        language: $("languageSelect").value,
+        persona: settings.persona,
+        model: settings.model,
+        thinking: settings.thinking,
+        language: settings.language,
         memory: getMemory()
       })
     });
@@ -248,126 +377,335 @@ async function sendMessage(event) {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Server xatosi");
 
-    messages.push({ role: "assistant", text: data.reply || "Javob bo‘sh qaytdi." });
+    const reply = data.reply || "Javob bo‘sh qaytdi.";
+    messages.push({ role: "assistant", text: reply });
+    if (settings.voiceReply) speak(reply);
   } catch (error) {
-    messages.push({
-      role: "assistant",
-      text: "Xatolik: " + error.message
-    });
+    messages.push({ role: "assistant", text: "Xatolik: " + error.message });
   } finally {
     typing.remove();
     busy = false;
-    save();
-    render();
+    saveMessages();
+    renderMessages();
     updateSendButton();
   }
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) {
+    toast("Ovozli javob brauzerda mavjud emas");
+    return;
+  }
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.rate = Number(settings.voiceSpeed) || 1;
+  utterance.lang = settings.language === "uz" ? "uz-UZ" : "en-US";
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utterance);
 }
 
 function setupVoice() {
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Speech) {
-    $("voiceButton").onclick = () => toast("Ovozli kiritish brauzeringizda mavjud emas");
-    return;
-  }
-  const recognition = new Speech();
-  recognition.lang = "uz-UZ";
-  recognition.interimResults = false;
-  recognition.onresult = event => {
-    $("messageInput").value += event.results[0][0].transcript;
-    updateSendButton();
-  };
-  recognition.onerror = () => toast("Mikrofonga ruxsat berilmagan");
   $("voiceButton").onclick = () => {
-    try { recognition.start(); toast("Tinglayapman..."); }
-    catch { toast("Mikrofon hozir band"); }
+    if (!Speech) {
+      toast("Ovozli kiritish brauzeringizda mavjud emas");
+      return;
+    }
+
+    const recognition = new Speech();
+    recognition.lang = settings.language === "ru" ? "ru-RU" :
+      settings.language === "ko" ? "ko-KR" : "uz-UZ";
+    recognition.interimResults = false;
+
+    recognition.onresult = event => {
+      $("messageInput").value += event.results[0][0].transcript;
+      updateSendButton();
+    };
+    recognition.onerror = () => toast("Mikrofonga ruxsat berilmadi");
+
+    try {
+      recognition.start();
+      toast("Tinglayapman...");
+    } catch {
+      toast("Mikrofon hozir band");
+    }
+  };
+}
+
+function setupConnectorFilters() {
+  let activeFilter = "all";
+
+  function filter() {
+    const query = $("connectorSearch").value.toLowerCase().trim();
+
+    document.querySelectorAll(".connector-card").forEach(card => {
+      const categoryMatch = activeFilter === "all" ||
+        card.dataset.category === activeFilter;
+      const nameMatch = card.dataset.name.includes(query);
+      card.style.display = categoryMatch && nameMatch ? "" : "none";
+    });
+  }
+
+  document.querySelectorAll(".connector-filter").forEach(button => {
+    button.onclick = () => {
+      activeFilter = button.dataset.filter;
+      document.querySelectorAll(".connector-filter").forEach(item => {
+        item.classList.toggle("active", item === button);
+      });
+      filter();
+    };
+  });
+
+  $("connectorSearch").oninput = filter;
+
+  document.querySelectorAll(".connector-action").forEach(button => {
+    button.onclick = () => {
+      toast(button.dataset.connector +
+        ": haqiqiy ulanish uchun OAuth/API sozlamasi kerak.");
+    };
+  });
+}
+
+function exportChats() {
+  const blob = new Blob([JSON.stringify(messages, null, 2)], {
+    type: "application/json"
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "bruz-chat-history.json";
+  link.click();
+  URL.revokeObjectURL(url);
+  toast("Chat tarixi eksport qilindi");
+}
+
+function clearChats() {
+  if (!confirm("Barcha chat tarixini tozalaysizmi?")) return;
+  messages = [];
+  saveMessages();
+  renderMessages();
+  toast("Chat tarixi tozalandi");
+}
+
+function clearMemory() {
+  if (!confirm("Saqlangan xotirani tozalaysizmi?")) return;
+  localStorage.removeItem("bruz_v2_memory");
+  $("memoryText").value = "";
+  toast("Xotira tozalandi");
+}
+
+function setupStudio() {
+  $("generateImage").onclick = async () => {
+    const prompt = $("imagePrompt").value.trim();
+    if (!prompt) return toast("Rasm tavsifini yozing");
+
+    $("generateImage").disabled = true;
+    $("generateImage").textContent = "Tayyorlanmoqda...";
+
+    try {
+      const response = await fetch("/api/image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Rasm yaratilmadi");
+
+      $("imageResult").innerHTML = "";
+      const image = document.createElement("img");
+      image.src = data.image;
+      image.alt = "BRUZ AI yaratgan rasm";
+      $("imageResult").appendChild(image);
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      $("generateImage").disabled = false;
+      $("generateImage").textContent = "Rasm yaratish";
+    }
+  };
+
+  $("generateVideo").onclick = async () => {
+    const prompt = $("videoPrompt").value.trim();
+    if (!prompt) return toast("Video tavsifini yozing");
+
+    $("generateVideo").disabled = true;
+    $("generateVideo").textContent = "Tayyorlanmoqda...";
+
+    try {
+      const response = await fetch("/api/video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Video yaratilmadi");
+
+      $("videoResult").innerHTML = "";
+      const video = document.createElement("video");
+      video.controls = true;
+      video.src = data.video;
+      $("videoResult").appendChild(video);
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      $("generateVideo").disabled = false;
+      $("generateVideo").textContent = "Video yaratish";
+    }
   };
 }
 
 function setup() {
-  render();
-  setModel(selectedModel);
+  applySettings();
+  renderMessages();
+  setupVoice();
+  setupConnectorFilters();
+  setupStudio();
 
-  $("composerForm").addEventListener("submit", sendMessage);
-  $("messageInput").addEventListener("input", () => {
-    const input = $("messageInput");
-    input.style.height = "auto";
-    input.style.height = Math.min(input.scrollHeight, 145) + "px";
-    updateSendButton();
+  document.querySelectorAll("[data-page]").forEach(button => {
+    button.onclick = () => setPage(button.dataset.page);
   });
-  $("messageInput").addEventListener("keydown", event => {
-    if (event.key === "Enter" && !event.shiftKey) {
+
+  document.querySelectorAll(".settings-tab").forEach(button => {
+    button.onclick = () => setSettingPanel(button.dataset.setting);
+  });
+
+  document.querySelectorAll(".persona-card").forEach(button => {
+    button.onclick = () => {
+      settings.persona = button.dataset.persona;
+      saveSettings();
+      document.querySelectorAll(".persona-card").forEach(card => {
+        card.classList.toggle("selected", card === button);
+      });
+      toast("Xarakter o‘zgartirildi");
+    };
+  });
+
+  document.querySelectorAll(".theme-card").forEach(button => {
+    button.onclick = () => applyTheme(button.dataset.theme);
+  });
+
+  $("composerForm").onsubmit = sendMessage;
+  $("messageInput").oninput = () => {
+    $("messageInput").style.height = "auto";
+    $("messageInput").style.height =
+      Math.min($("messageInput").scrollHeight, 145) + "px";
+    updateSendButton();
+  };
+
+  $("messageInput").onkeydown = event => {
+    if (event.key === "Enter" && !event.shiftKey && settings.enterSend) {
       event.preventDefault();
       sendMessage(event);
     }
-  });
+  };
+
+  $("newChat").onclick = () => {
+    messages = [];
+    saveMessages();
+    renderMessages();
+    setPage("chat");
+    toast("Yangi chat ochildi");
+  };
 
   $("attachButton").onclick = () => openSheet("attach");
   $("modelOpen").onclick = () => openSheet("model");
-  $("settingsOpen").onclick = () => openSheet("settings");
-
-  $("cameraPick").onclick = () => { closeSheet("attach"); $("cameraInput").click(); };
-  $("imagePick").onclick = () => { closeSheet("attach"); $("imageInput").click(); };
-  $("filePick").onclick = () => { closeSheet("attach"); $("fileInput").click(); };
+  $("cameraPick").onclick = () => { closeSheets(); $("cameraInput").click(); };
+  $("imagePick").onclick = () => { closeSheets(); $("imageInput").click(); };
+  $("filePick").onclick = () => { closeSheets(); $("fileInput").click(); };
 
   ["cameraInput", "imageInput", "fileInput"].forEach(id => {
-    $(id).addEventListener("change", event => {
+    $(id).onchange = event => {
       addFiles(event.target.files);
       event.target.value = "";
-    });
+    };
   });
 
+  $("overlay").onclick = closeSheets;
   document.querySelectorAll("[data-close]").forEach(button => {
-    button.onclick = () => closeSheet(button.dataset.close);
-  });
-  ["attach", "model", "settings"].forEach(name => {
-    $(name + "Overlay").onclick = () => closeSheet(name);
+    button.onclick = closeSheets;
   });
 
   document.querySelectorAll(".model-option").forEach(button => {
     button.onclick = () => {
       setModel(button.dataset.model);
-      closeSheet("model");
+      closeSheets();
     };
   });
 
-  $("thinkingSelect").value = localStorage.getItem("bruz_v2_thinking") || "low";
-  $("thinkingLabel").textContent = $("thinkingSelect").value.toUpperCase();
   $("thinkingSelect").onchange = event => {
-    localStorage.setItem("bruz_v2_thinking", event.target.value);
-    $("thinkingLabel").textContent = event.target.value.toUpperCase();
+    settings.thinking = event.target.value;
+    $("thinkingLabel").textContent = settings.thinking.toUpperCase();
+    $("defaultThinking").value = settings.thinking;
+    saveSettings();
   };
 
-  $("personaSelect").value = localStorage.getItem("bruz_v2_persona") || "calm";
-  $("languageSelect").value = localStorage.getItem("bruz_v2_language") || "auto";
-  $("themeSelect").value = localStorage.getItem("bruz_v2_theme") || "dark";
-
-  ["personaSelect", "languageSelect", "themeSelect"].forEach(id => {
-    $(id).onchange = () => {
-      localStorage.setItem("bruz_v2_" + ({
-        personaSelect: "persona",
-        languageSelect: "language",
-        themeSelect: "theme"
-      })[id], $(id).value);
-      if (id === "themeSelect") document.body.classList.toggle("light", $(id).value === "light");
-    };
-  });
-
-  document.body.classList.toggle("light", $("themeSelect").value === "light");
-
-  $("newChat").onclick = () => {
-    messages = [];
-    save();
-    render();
-    toast("Yangi chat ochildi");
+  $("defaultModel").onchange = event => setModel(event.target.value);
+  $("defaultThinking").onchange = event => {
+    settings.thinking = event.target.value;
+    $("thinkingSelect").value = settings.thinking;
+    $("thinkingLabel").textContent = settings.thinking.toUpperCase();
+    saveSettings();
   };
 
-  $("clearChat").onclick = () => {
-    if (!confirm("Chat tarixini tozalaysizmi?")) return;
-    messages = [];
-    save();
-    render();
-    closeSheet("settings");
-    toast("Chat tarixi tozalandi");
+  $("personaSelect").onchange = event => {
+    settings.persona = event.target.value;
+    saveSettings();
+  };
+  $("languageSelect").onchange = event => {
+    settings.language = event.target.value;
+    saveSettings();
+  };
+
+  $("enterSend").onchange = event => {
+    settings.enterSend = event.target.checked;
+    saveSettings();
+  };
+  $("saveHistory").onchange = event => {
+    settings.saveHistory = event.target.checked;
+    saveSettings();
+    if (!settings.saveHistory) localStorage.removeItem(STORE);
+    else saveMessages();
+  };
+  $("autoMemory").onchange = event => {
+    settings.autoMemory = event.target.checked;
+    saveSettings();
+  };
+  $("voiceReply").onchange = event => {
+    settings.voiceReply = event.target.checked;
+    saveSettings();
+  };
+  $("voiceSpeed").onchange = event => {
+    settings.voiceSpeed = event.target.value;
+    saveSettings();
+  };
+
+  $("themeToggle").onclick = () => {
+    applyTheme(settings.theme === "dark" ? "light" : "dark");
+  };
+  $("quickSettings").onclick = () => {
+    setPage("settings");
+    setSettingPanel("general");
+  };
+
+  $("menuToggle").onclick = () => $("sidebar").classList.toggle("open");
+  $("sidebarClose").onclick = () => $("sidebar").classList.remove("open");
+  $("profileMenu").onclick = () => toast("Profil sozlamalari keyingi bosqichda");
+
+  $("clearChat").onclick = clearChats;
+  $("exportChats").onclick = exportChats;
+  $("clearMemory").onclick = clearMemory;
+  $("clearMemoryPage").onclick = clearMemory;
+
+  $("saveMemory").onclick = () => {
+    localStorage.setItem("bruz_v2_memory", $("memoryText").value.slice(0, 5000));
+    toast("Xotira saqlandi");
+  };
+
+  $("memoryText").value = getMemory();
+
+  $("notificationPermission").onclick = async () => {
+    if (!("Notification" in window)) return toast("Bildirishnomalar qo‘llanmaydi");
+    const permission = await Notification.requestPermission();
+    toast("Bildirishnoma holati: " + permission);
   };
 
   document.querySelectorAll(".suggestion").forEach(button => {
@@ -378,7 +716,6 @@ function setup() {
     };
   });
 
-  setupVoice();
   updateSendButton();
 }
 
